@@ -1,0 +1,1285 @@
+{
+  "timestamp": "2026-11-10T14:58:20.057Z",
+  "config": {
+    "runs": 1,
+    "minUnits": 2,
+    "scrolls": 5,
+    "delay": 700,
+    "modes": [
+      "off",
+      "relay",
+      "dom"
+    ]
+  },
+  "results": [
+    {
+      "mode": "off",
+      "run": 1,
+      "valid": false,
+      "invalidReason": "observed 0 feed units; required 2",
+      "units": 0,
+      "visibleUnitsAtEnd": 2,
+      "baseline": {
+        "units": 2,
+        "unitKeys": [],
+        "foldBars": 0,
+        "squashedUnits": 0,
+        "heap": 95784268,
+        "debug": null,
+        "longTasks": [
+          {
+            "duration": 76,
+            "startTime": 408.5
+          },
+          {
+            "duration": 100,
+            "startTime": 813.4000000003725
+          },
+          {
+            "duration": 115,
+            "startTime": 982.5999999996275
+          },
+          {
+            "duration": 59,
+            "startTime": 1140.800000000745
+          },
+          {
+            "duration": 71,
+            "startTime": 3904.9000000003725
+          },
+          {
+            "duration": 54,
+            "startTime": 4186.4000000003725
+          },
+          {
+            "duration": 75,
+            "startTime": 4537.200000001118
+          },
+          {
+            "duration": 68,
+            "startTime": 4726.5
+          },
+          {
+            "duration": 98,
+            "startTime": 4901.300000000745
+          },
+          {
+            "duration": 73,
+            "startTime": 5155.0999999996275
+          }
+        ],
+        "layoutCount": 19,
+        "recalcStyleCount": 80
+      },
+      "final": {
+        "units": 2,
+        "unitKeys": [],
+        "foldBars": 0,
+        "squashedUnits": 0,
+        "heap": 100624484,
+        "debug": null,
+        "longTasks": [
+          {
+            "duration": 76,
+            "startTime": 408.5
+          },
+          {
+            "duration": 100,
+            "startTime": 813.4000000003725
+          },
+          {
+            "duration": 115,
+            "startTime": 982.5999999996275
+          },
+          {
+            "duration": 59,
+            "startTime": 1140.800000000745
+          },
+          {
+            "duration": 71,
+            "startTime": 3904.9000000003725
+          },
+          {
+            "duration": 54,
+            "startTime": 4186.4000000003725
+          },
+          {
+            "duration": 75,
+            "startTime": 4537.200000001118
+          },
+          {
+            "duration": 68,
+            "startTime": 4726.5
+          },
+          {
+            "duration": 98,
+            "startTime": 4901.300000000745
+          },
+          {
+            "duration": 73,
+            "startTime": 5155.0999999996275
+          },
+          {
+            "duration": 306,
+            "startTime": 7342
+          },
+          {
+            "duration": 272,
+            "startTime": 7721.0999999996275
+          },
+          {
+            "duration": 88,
+            "startTime": 8365.900000000373
+          },
+          {
+            "duration": 108,
+            "startTime": 8762.099999999627
+          },
+          {
+            "duration": 118,
+            "startTime": 8871.400000000373
+          },
+          {
+            "duration": 111,
+            "startTime": 10004.300000000745
+          },
+          {
+            "duration": 185,
+            "startTime": 10589.5
+          },
+          {
+            "duration": 71,
+            "startTime": 10932.200000001118
+          },
+          {
+            "duration": 83,
+            "startTime": 11011.200000001118
+          },
+          {
+            "duration": 75,
+            "startTime": 11156.099999999627
+          }
+        ],
+        "layoutCount": 50,
+        "recalcStyleCount": 128
+      },
+      "delta": {
+        "heap": 4840216,
+        "domUnits": 0,
+        "foldBars": 0,
+        "squashedUnits": 0,
+        "layoutCount": 31,
+        "recalcStyleCount": 48
+      },
+      "longTasks": {
+        "count": 20,
+        "maxDuration": 306,
+        "tbt": 1206
+      }
+    },
+    {
+      "mode": "relay",
+      "run": 1,
+      "valid": false,
+      "invalidReason": "observed 0 feed units; required 2",
+      "units": 0,
+      "visibleUnitsAtEnd": 2,
+      "baseline": {
+        "units": 2,
+        "unitKeys": [],
+        "foldBars": 2,
+        "squashedUnits": 0,
+        "heap": 134287060,
+        "debug": {
+          "debugEnabled": false,
+          "settings": {
+            "enabled": true,
+            "dietMode": "relay",
+            "foldAds": true,
+            "foldRegular": false,
+            "foldSuggested": false,
+            "foldMedia": false,
+            "foldOther": true,
+            "minimizedFoldMode": true,
+            "alwaysShowFoldBar": true,
+            "showTitleMode": "whenFolded",
+            "tooltipMode": "large",
+            "themeMode": "auto",
+            "restrictFoldScope": true,
+            "debugProbe": false,
+            "lang": "auto",
+            "perfMode": true,
+            "perfStubMode": true,
+            "perfContentVisibility": true,
+            "perfModalIsolation": true
+          },
+          "comet": {
+            "intercepted": 5,
+            "patched": 2,
+            "hookRuns": 1,
+            "dCalls": 11716,
+            "patchedModules": [
+              "StoriesTrayRectangularRoot.react [6].default",
+              "CometFeedUnitErrorBoundary.react [6].default"
+            ],
+            "hookActive": true
+          },
+          "cometErrors": [],
+          "registered": {
+            "CometFeedUnitErrorBoundary.react": [
+              "[6].default"
+            ],
+            "CometAdsSideFeedUnitItem.react": [
+              "[6].default"
+            ],
+            "CometHomeRightRailUnit.react": [
+              "[6].default.render"
+            ],
+            "FBReelsTopOfFeedTrayTile.react": [
+              "[6].default"
+            ],
+            "FBReelsRootWrapper.react": [
+              "[6].default"
+            ],
+            "CometFeedStoryFBReelsAttachmentStyle.react": [
+              "[6].default"
+            ],
+            "StoriesTrayRectangularRoot.react": [
+              "[6].default"
+            ],
+            "StoriesTray.react": [
+              "[6].default"
+            ],
+            "StoriesTrayRoot.react": [
+              "[6].default"
+            ],
+            "CometStoriesTray.react": [
+              "[6].default"
+            ],
+            "FriendingCometPYMKGrid.react": [
+              "[6].default"
+            ],
+            "FriendingCometFeedPYMKHScroll.react": [
+              "[6].default"
+            ],
+            "FriendingCometPYMKPanel.react": [
+              "[6].default"
+            ],
+            "CometMarketplaceAdCard.react": [
+              "[6].default"
+            ],
+            "SearchCometResultsAd.react": [
+              "[6].default"
+            ]
+          },
+          "moduleHealth": {
+            "dCalls": 11716,
+            "loaderActive": true,
+            "hookActive": true,
+            "registered": 15,
+            "seen": 2,
+            "patched": 2,
+            "unseen": [
+              "CometAdsSideFeedUnitItem.react",
+              "CometHomeRightRailUnit.react",
+              "FBReelsTopOfFeedTrayTile.react",
+              "FBReelsRootWrapper.react",
+              "CometFeedStoryFBReelsAttachmentStyle.react",
+              "StoriesTray.react",
+              "StoriesTrayRoot.react",
+              "CometStoriesTray.react",
+              "FriendingCometPYMKGrid.react",
+              "FriendingCometFeedPYMKHScroll.react",
+              "FriendingCometPYMKPanel.react",
+              "CometMarketplaceAdCard.react",
+              "SearchCometResultsAd.react"
+            ],
+            "failed": [],
+            "fused": []
+          },
+          "relay": {
+            "ready": true,
+            "sources": 6,
+            "module": "relay-runtime/mutations/RelayRecordSourceProxy"
+          },
+          "counts": {
+            "blocked": 0,
+            "regular": 1,
+            "expanded": 0
+          },
+          "lastError": null,
+          "recent": [
+            {
+              "type": "regular",
+              "at": 1794322722201,
+              "category": "regular",
+              "unitId": "UzpfSUZTOjE6LTU4MjIyOTAxNjU2NzIxODAyMDA6ZUp3VG16N2ovNWVueDliZlZOQ1VFWHN6ZWV2NlczZG1zNHFLaVIxb3Z2ZnQwZ0Zkc1VsYnU5ZnppaTNhTzNNOXI2V01TSXdhZ3lsWXhPekwyci9USjJ3emgydEpnMnBZTGVyR0JCUHJrWjV4bFBFVUk5TXR4a2tzRFN3dzBUN3BhVXpyV0Q0cEhUTG9ZbnF6bXBHaGh3MG04NDU3RXZ1UjVLNXZqOW9lUHpHYXdRRVRuc0hkeDdTaURzYjdkSWFSYmRzK1JvWnZuTnNlblBzbzF5WDk1eHFqRkV4U0JPb3NhVWFQYjgxTWNrNmVVZkVlL3I2dThSNnVqaTZ1UWZFQm9VNCtuc0VlOFU2aElTSCtmbkMzU3pONnptdGtWdnR6dVAveFRTQjMzdnlkUFNCaEJnYnhneUhiUHpvd01EQ29Wa2t6dWQwVFFIS0cyY0lWSzI0dld2TjhoMDhxZ3lnVGo1Y1lRNHlRRUFORGtpa0RBd0Fic0o5Tg==",
+              "unitTypename": "Story",
+              "reason": "no-match",
+              "signal": null,
+              "evidence": {
+                "ownTypename": "Story",
+                "nestedTypename": "Story",
+                "adId": null,
+                "subscribeStatus": null,
+                "joinState": null,
+                "actionSignal": null,
+                "recHeader": null,
+                "source": "props",
+                "id": "UzpfSUZTOjE6LTU4MjIyOTAxNjU2NzIxODAyMDA6ZUp3VG16N2ovNWVueDliZlZOQ1VFWHN6ZWV2NlczZG1zNHFLaVIxb3Z2ZnQwZ0Zkc1VsYnU5ZnppaTNhTzNNOXI2V01TSXdhZ3lsWXhPekwyci9USjJ3emgydEpnMnBZTGVyR0JCUHJrWjV4bFBFVUk5TXR4a2tzRFN3dzBUN3BhVXpyV0Q0cEhUTG9ZbnF6bXBHaGh3MG04NDU3RXZ1UjVLNXZqOW9lUHpHYXdRRVRuc0hkeDdTaURzYjdkSWFSYmRzK1JvWnZuTnNlblBzbzF5WDk1eHFqRkV4U0JPb3NhVWFQYjgxTWNrNmVVZkVlL3I2dThSNnVqaTZ1UWZFQm9VNCtuc0VlOFU2aElTSCtmbkMzU3pONnptdGtWdnR6dVAveFRTQjMzdnlkUFNCaEJnYnhneUhiUHpvd01EQ29Wa2t6dWQwVFFIS0cyY0lWSzI0dld2TjhoMDhxZ3lnVGo1Y1lRNHlRRUFORGtpa0RBd0Fic0o5Tg==",
+                "idCount": 1
+              },
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "allowed",
+              "at": 1794322723128,
+              "category": "stories",
+              "unitId": "StoriesTrayRectangularRoot.react_ad",
+              "reason": "component:StoriesTrayRectangularRoot.react",
+              "unitTypename": null,
+              "moduleName": "StoriesTrayRectangularRoot.react"
+            }
+          ]
+        },
+        "longTasks": [
+          {
+            "duration": 91,
+            "startTime": 521.8000000007451
+          },
+          {
+            "duration": 344,
+            "startTime": 2089.5
+          },
+          {
+            "duration": 241,
+            "startTime": 2894.2000000011176
+          },
+          {
+            "duration": 73,
+            "startTime": 3314.7000000011176
+          }
+        ],
+        "layoutCount": 23,
+        "recalcStyleCount": 75
+      },
+      "final": {
+        "units": 2,
+        "unitKeys": [],
+        "foldBars": 6,
+        "squashedUnits": 1,
+        "heap": 178541296,
+        "debug": {
+          "debugEnabled": false,
+          "settings": {
+            "enabled": true,
+            "dietMode": "relay",
+            "foldAds": true,
+            "foldRegular": false,
+            "foldSuggested": false,
+            "foldMedia": false,
+            "foldOther": true,
+            "minimizedFoldMode": true,
+            "alwaysShowFoldBar": true,
+            "showTitleMode": "whenFolded",
+            "tooltipMode": "large",
+            "themeMode": "auto",
+            "restrictFoldScope": true,
+            "debugProbe": false,
+            "lang": "auto",
+            "perfMode": true,
+            "perfStubMode": true,
+            "perfContentVisibility": true,
+            "perfModalIsolation": true
+          },
+          "comet": {
+            "intercepted": 5,
+            "patched": 2,
+            "hookRuns": 1,
+            "dCalls": 11769,
+            "patchedModules": [
+              "StoriesTrayRectangularRoot.react [6].default",
+              "CometFeedUnitErrorBoundary.react [6].default"
+            ],
+            "hookActive": true
+          },
+          "cometErrors": [],
+          "registered": {
+            "CometFeedUnitErrorBoundary.react": [
+              "[6].default"
+            ],
+            "CometAdsSideFeedUnitItem.react": [
+              "[6].default"
+            ],
+            "CometHomeRightRailUnit.react": [
+              "[6].default.render"
+            ],
+            "FBReelsTopOfFeedTrayTile.react": [
+              "[6].default"
+            ],
+            "FBReelsRootWrapper.react": [
+              "[6].default"
+            ],
+            "CometFeedStoryFBReelsAttachmentStyle.react": [
+              "[6].default"
+            ],
+            "StoriesTrayRectangularRoot.react": [
+              "[6].default"
+            ],
+            "StoriesTray.react": [
+              "[6].default"
+            ],
+            "StoriesTrayRoot.react": [
+              "[6].default"
+            ],
+            "CometStoriesTray.react": [
+              "[6].default"
+            ],
+            "FriendingCometPYMKGrid.react": [
+              "[6].default"
+            ],
+            "FriendingCometFeedPYMKHScroll.react": [
+              "[6].default"
+            ],
+            "FriendingCometPYMKPanel.react": [
+              "[6].default"
+            ],
+            "CometMarketplaceAdCard.react": [
+              "[6].default"
+            ],
+            "SearchCometResultsAd.react": [
+              "[6].default"
+            ]
+          },
+          "moduleHealth": {
+            "dCalls": 11769,
+            "loaderActive": true,
+            "hookActive": true,
+            "registered": 15,
+            "seen": 2,
+            "patched": 2,
+            "unseen": [
+              "CometAdsSideFeedUnitItem.react",
+              "CometHomeRightRailUnit.react",
+              "FBReelsTopOfFeedTrayTile.react",
+              "FBReelsRootWrapper.react",
+              "CometFeedStoryFBReelsAttachmentStyle.react",
+              "StoriesTray.react",
+              "StoriesTrayRoot.react",
+              "CometStoriesTray.react",
+              "FriendingCometPYMKGrid.react",
+              "FriendingCometFeedPYMKHScroll.react",
+              "FriendingCometPYMKPanel.react",
+              "CometMarketplaceAdCard.react",
+              "SearchCometResultsAd.react"
+            ],
+            "failed": [],
+            "fused": []
+          },
+          "relay": {
+            "ready": true,
+            "sources": 6,
+            "module": "relay-runtime/mutations/RelayRecordSourceProxy"
+          },
+          "counts": {
+            "blocked": 1,
+            "regular": 1,
+            "expanded": 0
+          },
+          "lastError": null,
+          "recent": [
+            {
+              "type": "regular",
+              "at": 1794322722201,
+              "category": "regular",
+              "unitId": "UzpfSUZTOjE6LTU4MjIyOTAxNjU2NzIxODAyMDA6ZUp3VG16N2ovNWVueDliZlZOQ1VFWHN6ZWV2NlczZG1zNHFLaVIxb3Z2ZnQwZ0Zkc1VsYnU5ZnppaTNhTzNNOXI2V01TSXdhZ3lsWXhPekwyci9USjJ3emgydEpnMnBZTGVyR0JCUHJrWjV4bFBFVUk5TXR4a2tzRFN3dzBUN3BhVXpyV0Q0cEhUTG9ZbnF6bXBHaGh3MG04NDU3RXZ1UjVLNXZqOW9lUHpHYXdRRVRuc0hkeDdTaURzYjdkSWFSYmRzK1JvWnZuTnNlblBzbzF5WDk1eHFqRkV4U0JPb3NhVWFQYjgxTWNrNmVVZkVlL3I2dThSNnVqaTZ1UWZFQm9VNCtuc0VlOFU2aElTSCtmbkMzU3pONnptdGtWdnR6dVAveFRTQjMzdnlkUFNCaEJnYnhneUhiUHpvd01EQ29Wa2t6dWQwVFFIS0cyY0lWSzI0dld2TjhoMDhxZ3lnVGo1Y1lRNHlRRUFORGtpa0RBd0Fic0o5Tg==",
+              "unitTypename": "Story",
+              "reason": "no-match",
+              "signal": null,
+              "evidence": {
+                "ownTypename": "Story",
+                "nestedTypename": "Story",
+                "adId": null,
+                "subscribeStatus": null,
+                "joinState": null,
+                "actionSignal": null,
+                "recHeader": null,
+                "source": "props",
+                "id": "UzpfSUZTOjE6LTU4MjIyOTAxNjU2NzIxODAyMDA6ZUp3VG16N2ovNWVueDliZlZOQ1VFWHN6ZWV2NlczZG1zNHFLaVIxb3Z2ZnQwZ0Zkc1VsYnU5ZnppaTNhTzNNOXI2V01TSXdhZ3lsWXhPekwyci9USjJ3emgydEpnMnBZTGVyR0JCUHJrWjV4bFBFVUk5TXR4a2tzRFN3dzBUN3BhVXpyV0Q0cEhUTG9ZbnF6bXBHaGh3MG04NDU3RXZ1UjVLNXZqOW9lUHpHYXdRRVRuc0hkeDdTaURzYjdkSWFSYmRzK1JvWnZuTnNlblBzbzF5WDk1eHFqRkV4U0JPb3NhVWFQYjgxTWNrNmVVZkVlL3I2dThSNnVqaTZ1UWZFQm9VNCtuc0VlOFU2aElTSCtmbkMzU3pONnptdGtWdnR6dVAveFRTQjMzdnlkUFNCaEJnYnhneUhiUHpvd01EQ29Wa2t6dWQwVFFIS0cyY0lWSzI0dld2TjhoMDhxZ3lnVGo1Y1lRNHlRRUFORGtpa0RBd0Fic0o5Tg==",
+                "idCount": 1
+              },
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "allowed",
+              "at": 1794322723128,
+              "category": "stories",
+              "unitId": "StoriesTrayRectangularRoot.react_ad",
+              "reason": "component:StoriesTrayRectangularRoot.react",
+              "unitTypename": null,
+              "moduleName": "StoriesTrayRectangularRoot.react"
+            },
+            {
+              "type": "allowed",
+              "at": 1794322725234,
+              "category": "reels",
+              "unitId": "UzpfSVNob3djYXNlX1NGVjoyOmVKeXRsMnRRRTFjVXgzYzM0U0VCcXc2c0RrdW4yTkcraEhheklTSGhTMmVjbWhFL09KM2FUOVdaRElSTlNRY1NKZ1JiblE0VFFTbGlHcEhhRUttbGdJeU5JZ0VSdFVRS0dGT05TQVdweFVkOVZmR0JhS0FNUmtXTHZmdTZDUzNNT0ZyeWdadDc5dDU3enY5M3p6a2IvTnJQL1kwVzkxQnpGZnEyRlM4NmFEOTFacUsyUlJRWGpsZDFqRXo4K0l6QUxUVVhHbUtXUktqM3pjMTB2a1pkWEhqclFmZUo5dXBIb3Y2OFl2dEV5OFhpaHoyMTZOazh1Tkp1UmJGQWVoU0JMajl2d1dKMG1acjhiS1BKbksvUjZ3cFdvK243S2tXNFAyYlduSVJZQy9ZR0ltZjNWdHg3Wk4xU2VVQVpQRjNIbjkwUXA4YmdwTE1RRHN1SWlqMkx1MUhzQ3RhMW8rMmJ2d1lmaS93aWFMUVN1MFV1Y2ZPUm0vVU5IUTJSTmlMU3E3VzNkbzl0Y3BhakF5ZFFaS3dIRGZkTHlqQ0haRHQ2cndIRlBHUTVXck1EUmV3cXVNT2hEaFNKaDk5aWVmY0lKT2dnZ2FWWGJ4RGh3dWxjVklncUdzRjlqOHR1Qkg2N3Y1OVJjUHpVeHZvSlN3TGVQbkRReVNuWWlySVNJbE8xZzJ1QWR1TG4xbzdkVlZIVE5uaTdOVFo0ckk0L2xKRU9UdHFJYUw4a2pSV3M3bFRYME5VL0xvdjlJbWgxRnNKaFVEZEdLa1llUmk2djlscmw3dEt0MXkrSUhCTGNRODdqNUlLTEdMbktpT050czZ6RVRqUWVUc2R5cmhIWThrQXhwakpuNUdtMEpqckRyRGNhTkprRlpqUDRwemR3QVdwMFJsT3VacTAraXpacThreEduVDZIMXBob09pZGZZODdJM0c3Qk1Ob1FESkNYWG9nalJIckg4RE4vMWFWTjdPVzEzN2tlZUFndTcwN2ZzejJjOUo5TnB6eGNBcFFQZjI3bDJVMFY3cnUvWDVyY3NpMGllSzZPUDVYUkhrNWFpV3V2MmdnRkszNVZYZURCWWQvSk1MOG9lTEFLRG9QaU00bzZDNkdCWWNDdzhHbzlqN3NQSHJDZVJSMlNSWDRKeFhEd2tJa01xakppNG04MEhxNklGWndqUW1UaGxST2NDRkd1cU1wUzZXc2FaNFRyLzhwVzIzczBHUjkwanpUR0xJa0d3bjNJQ3ZmVFlNdnBuczVmd3ZvU0hmVk90RVdMblU2TS9GY0Y0RGNCVWtZQ0tWdjdVYXprT3hRRC9JK1hZSitza01wU2toUlN1VXFlSWxmSUZFcWxYSkdVTEZkU2xJeVVrVklGbFNwTHBXUXBsREpKS2lWSkdhVk1WYWhTS0VxVm1wcWtYcnFLWTdHcXdLVEwwTklmcjh1ajA5TFNWMnJVeTVaOWtMUktOZ093RXZ0cWYwem9CK0pqUXdzV0hkNXRIUjg1VzNQNE9RKzV2b3lvZVNwajRibnYxN2E3UjRlWVVzT2JyY1JzbHpod3pIVjU3TThWTmdMak1TRU1Ga0RISVNrRUpZdC9sR0hrMVphME9ZYS83bmlYd1F2S0RXK0tGd2F3MEtETG1VdS9QaHY2eHBNVFBKZ3VPcFpqMzBaYmMydlB6VERBc2NLOTgyUjVWekplN1gzbzRqaFNMTWZCOGNIek40cC9CUndmamE1ak1iYUdUZVVvYkFJNFJyME1SNFdNVEZVcVZUSktxaUxsWk1xTGNzVGJWME55YkRDS3NXK3RkK2ZDV0hWOHBBM3oxWmd3eHdqTVVHQzVUVjdxZXJKbnJEUENMeExNWllRendTVWVlOTFLVEc0Q3VWbXhxQzRPNUpiMVFHZnhreWhub2ZDVVEySmhHNFpkSmN3d2dEM2tsMzdKUnd6bVpoZm9Fb0lwbG5VS2tBTzE3czFNL1hyTjUzU21SbXMwbUdtRFdaT2JZY2o0bERacDhyWFpkRlpCRHAybHlUUG1tL05oQ0R4ZXdWRXVhQmFvdC9lSjIrRVpZNEhXVEo2KzJKbU1lN3pESURGbkFhRHE2U3Fhc0FMUWl3NmxOMk5oS3htdFIyZElGUFlvWG01aFh4M3ZCNU1td2h6WEFMcHI1N0I2SDkrd3JhbG8wQmZ1RndsMkt4SFloYm5FbzNFMm9oWGxHd3VvYjRMWnErMCtObHplNjM3UElWRnpyVVd3ZU1pbFhMdGVHaTlNaFFxOVFCQTYyNWhMYzkyRmF4elFXMTVad2FWcHcyV0Y3bnJhMzNldStRN2J0Z2NxK3pjM2JFakE3M1JNOHFtVHdDcTllLy9HQWVlUUxhSXY4ZWsrSDFjQ1M4UlQxWWZiQVBsbi95ZDUxangvOGxDVWxGUktWYXBVU2lXbnlCU3A0djlJSHpZZ25pZjBWTWVIeXdDRmt6WmlKY3lmR3RlMjVqUE83MEhUZ21ZR2lrdGNONzU1eTg2V1hWRitTUVdmS1BBQkQ2bHdGc0p2RGtrYVE5eXJuYng1bzZ1MGNWTE1YWml6cGFpVldCc1BId3RGKzRyZWtLTTNBS2pHWEpBcnRDbm9MNDlVOENva1dTYUg5aGVkODQ5a0E0VGRXNitPM0dwUHhxdjJsamR4eVpJNFhiSUlLd0N0T1M5SlM2cFNNbjFMS2lQQitJVnAyZjB4TTZjakd3enNXNEx2T2o1V3dNOGhlY3RLZ0x3VFRKZ3c4RXRNWlVUZlh2Wk5UZWd5ZHBWZ2pSY0dIbklSODVwaEk4SzVkbVZ2N0MrKzRQTmh6a0xoaVN0WW9PandvZXFoSStIQmx4WG1NdkNYaFFoQzRERUpqODhRRzhOdC90RjNtcE1URVFSWnZKWVFxVXNqT3J3N21tTEdzM3R2LzFERWNhcnJSUkZGOEdjS2pjVGhTUVJDb0NVTHBpaW9NWnN5MW9GM3lpejZDK0RJZEI4a2VnV09ySmszRDBFV0p1RHNNZlBmSDBYWVB6eDRIRUxKRWVRZktLLzAzdz09Oi01ODIyMjkwMTY1NjcyMTgwMjAw",
+              "reason": "unitTypename:ShowcaseFeedUnit",
+              "unitTypename": "ShowcaseFeedUnit",
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "blocked",
+              "at": 1794322725255,
+              "category": "suggestedGroup",
+              "unitId": "client:\t4:edges:2:node",
+              "reason": "unitTypename:GroupsYouShouldJoinFeedUnit",
+              "unitTypename": "GroupsYouShouldJoinFeedUnit",
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "allowed",
+              "at": 1794322725858,
+              "category": "suggested",
+              "unitId": "UzpfSUZTOjE6LTU4MjIyOTAxNjU2NzIxODAyMDA6ZUp3VCsveTI1OC8wZzdkM0gyUFVsQkY3dG5USGtlOTNubWVMOG9tMXpmdC9nVk9zNzBudmVsNnhWWWRucnVlMWxCRjV3YUxHWUFvV01tTVFZMGdESzFuTjVIWkZuT2tPMDRXMUo3Wit1NVlremVneHBZR0pxU29EYnBZMEF3T0QrRUd0RFE0T1FJYXFrRFNUbXhSTTZwNEFrOW1UbmYzYnAzenBXY3VZeWlES29pUE4yTWlYV1J4Zm5Gb1NuNWtYbjVhYW1zSW96WUFkTXZCNGlUSEVDQWt4TUNTWk1qQUFBSVlMU1AwPQ==",
+              "reason": "to.viewer_forum_join_state",
+              "unitTypename": "Story",
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "allowed",
+              "at": 1794322729412,
+              "category": "suggested",
+              "unitId": "UzpfSUZTOjE6LTU4MjIyODk3NTM0MjY4Mzk1MDc6ZUp3VG0zMWw4ZmxYMi85UFNOYVVFWnV6c2Z2b3ZXZWR2S0o4WWp2YVRrMS90a2RYN01IK3lldDV4ZHFPekZ6UGF5a2o4b0pGamNFVUxHVEdJTWFRQmxXMG1zbnRpampUSGFhK0w3MC83N1ROWjVSbTlKalN3TVJVbFFFM1VKcUJnVUg4d08zMlNBY2dRMVZJbXNsTkNpWjFUNERKYkVyTGpHTW5MdjFhbTV6S0lNcWlJODNZeUpkWkhGK2NXaEtmbVJlZmxwcWF3aWpOZ0IweThIaUpNY1FJQ1RFd0pKa3lNQUFBK0ZSSTB3PT0=",
+              "reason": "to.viewer_forum_join_state",
+              "unitTypename": "Story",
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            }
+          ]
+        },
+        "longTasks": [
+          {
+            "duration": 91,
+            "startTime": 521.8000000007451
+          },
+          {
+            "duration": 344,
+            "startTime": 2089.5
+          },
+          {
+            "duration": 241,
+            "startTime": 2894.2000000011176
+          },
+          {
+            "duration": 73,
+            "startTime": 3314.7000000011176
+          },
+          {
+            "duration": 146,
+            "startTime": 5046.4000000003725
+          },
+          {
+            "duration": 107,
+            "startTime": 5224
+          },
+          {
+            "duration": 178,
+            "startTime": 5696.300000000745
+          },
+          {
+            "duration": 376,
+            "startTime": 9110.700000001118
+          }
+        ],
+        "layoutCount": 42,
+        "recalcStyleCount": 104
+      },
+      "delta": {
+        "heap": 44254236,
+        "domUnits": 0,
+        "foldBars": 4,
+        "squashedUnits": 1,
+        "layoutCount": 19,
+        "recalcStyleCount": 29
+      },
+      "longTasks": {
+        "count": 8,
+        "maxDuration": 376,
+        "tbt": 1156
+      }
+    },
+    {
+      "mode": "dom",
+      "run": 1,
+      "valid": false,
+      "invalidReason": "observed 0 feed units; required 2",
+      "units": 0,
+      "visibleUnitsAtEnd": 2,
+      "baseline": {
+        "units": 2,
+        "unitKeys": [],
+        "foldBars": 2,
+        "squashedUnits": 0,
+        "heap": 124744908,
+        "debug": {
+          "debugEnabled": false,
+          "settings": {
+            "enabled": true,
+            "dietMode": "relay",
+            "foldAds": true,
+            "foldRegular": false,
+            "foldSuggested": false,
+            "foldMedia": false,
+            "foldOther": true,
+            "minimizedFoldMode": true,
+            "alwaysShowFoldBar": true,
+            "showTitleMode": "whenFolded",
+            "tooltipMode": "large",
+            "themeMode": "auto",
+            "restrictFoldScope": true,
+            "debugProbe": false,
+            "lang": "auto",
+            "perfMode": true,
+            "perfStubMode": true,
+            "perfContentVisibility": true,
+            "perfModalIsolation": true
+          },
+          "comet": {
+            "intercepted": 5,
+            "patched": 2,
+            "hookRuns": 1,
+            "dCalls": 11687,
+            "patchedModules": [
+              "StoriesTrayRectangularRoot.react [6].default",
+              "CometFeedUnitErrorBoundary.react [6].default"
+            ],
+            "hookActive": true
+          },
+          "cometErrors": [],
+          "registered": {
+            "CometFeedUnitErrorBoundary.react": [
+              "[6].default"
+            ],
+            "CometAdsSideFeedUnitItem.react": [
+              "[6].default"
+            ],
+            "CometHomeRightRailUnit.react": [
+              "[6].default.render"
+            ],
+            "FBReelsTopOfFeedTrayTile.react": [
+              "[6].default"
+            ],
+            "FBReelsRootWrapper.react": [
+              "[6].default"
+            ],
+            "CometFeedStoryFBReelsAttachmentStyle.react": [
+              "[6].default"
+            ],
+            "StoriesTrayRectangularRoot.react": [
+              "[6].default"
+            ],
+            "StoriesTray.react": [
+              "[6].default"
+            ],
+            "StoriesTrayRoot.react": [
+              "[6].default"
+            ],
+            "CometStoriesTray.react": [
+              "[6].default"
+            ],
+            "FriendingCometPYMKGrid.react": [
+              "[6].default"
+            ],
+            "FriendingCometFeedPYMKHScroll.react": [
+              "[6].default"
+            ],
+            "FriendingCometPYMKPanel.react": [
+              "[6].default"
+            ],
+            "CometMarketplaceAdCard.react": [
+              "[6].default"
+            ],
+            "SearchCometResultsAd.react": [
+              "[6].default"
+            ]
+          },
+          "moduleHealth": {
+            "dCalls": 11687,
+            "loaderActive": true,
+            "hookActive": true,
+            "registered": 15,
+            "seen": 2,
+            "patched": 2,
+            "unseen": [
+              "CometAdsSideFeedUnitItem.react",
+              "CometHomeRightRailUnit.react",
+              "FBReelsTopOfFeedTrayTile.react",
+              "FBReelsRootWrapper.react",
+              "CometFeedStoryFBReelsAttachmentStyle.react",
+              "StoriesTray.react",
+              "StoriesTrayRoot.react",
+              "CometStoriesTray.react",
+              "FriendingCometPYMKGrid.react",
+              "FriendingCometFeedPYMKHScroll.react",
+              "FriendingCometPYMKPanel.react",
+              "CometMarketplaceAdCard.react",
+              "SearchCometResultsAd.react"
+            ],
+            "failed": [],
+            "fused": []
+          },
+          "relay": {
+            "ready": true,
+            "sources": 6,
+            "module": "relay-runtime/mutations/RelayRecordSourceProxy"
+          },
+          "counts": {
+            "blocked": 0,
+            "regular": 1,
+            "expanded": 0
+          },
+          "lastError": null,
+          "recent": [
+            {
+              "type": "allowed",
+              "at": 1794322740624,
+              "category": "stories",
+              "unitId": "StoriesTrayRectangularRoot.react_ad",
+              "reason": "component:StoriesTrayRectangularRoot.react",
+              "unitTypename": null,
+              "moduleName": "StoriesTrayRectangularRoot.react"
+            },
+            {
+              "type": "regular",
+              "at": 1794322740663,
+              "category": "regular",
+              "unitId": "UzpfSUZTOjE6LTU4MjIyODg5OTc1ODQ5MTM1NDQ6ZUp3VG03M3cyZW0xOHphODR0V1VFZHYyWS9IS1hlZTJjSWp5aVYzNHZmbld6RVlac1VsTk05YnppcTFiUFhNOXI2V015QXNXTlFaVHNKRFpncDFQbm04UmdXdEpnMnBZTGVDMmptV1Qwclo5akF3aUVDVi9tR0JxcEdDTUhxNC81d1hlckdaaytIU0drZTBRTTk4aUZZWmZUQ3NXdmVucnZmTitJL09SNUFuUC82NjcxWFdZWlVVZFRNY2RwZyt6ajcvditycVBlZFVkUmlZV0dFZWEwZU5iTTVOb2JtcEtabUo4Wmw1T1psNXFmSEorYmtGK2NXb1IzR25Tako3ekdwbkY0T1l6TUlnZnpOcjRhZ0VEQTROcWxUU1QyejBCSm9SRlptZFh2WnJkK1BoUC8xekdWQVpSSmg0dk1ZWVlJU0VHaGlSVEJnWUEvT0NRRFE9PQ==",
+              "unitTypename": "Story",
+              "reason": "no-match",
+              "signal": null,
+              "evidence": {
+                "ownTypename": "Story",
+                "nestedTypename": "Story",
+                "adId": null,
+                "subscribeStatus": null,
+                "joinState": null,
+                "actionSignal": null,
+                "recHeader": null,
+                "source": "props",
+                "id": "UzpfSUZTOjE6LTU4MjIyODg5OTc1ODQ5MTM1NDQ6ZUp3VG03M3cyZW0xOHphODR0V1VFZHYyWS9IS1hlZTJjSWp5aVYzNHZmbld6RVlac1VsTk05YnppcTFiUFhNOXI2V015QXNXTlFaVHNKRFpncDFQbm04UmdXdEpnMnBZTGVDMmptV1Qwclo5akF3aUVDVi9tR0JxcEdDTUhxNC81d1hlckdaaytIU0drZTBRTTk4aUZZWmZUQ3NXdmVucnZmTitJL09SNUFuUC82NjcxWFdZWlVVZFRNY2RwZyt6ajcvditycVBlZFVkUmlZV0dFZWEwZU5iTTVOb2JtcEtabUo4Wmw1T1psNXFmSEorYmtGK2NXb1IzR25Tako3ekdwbkY0T1l6TUlnZnpOcjRhZ0VEQTROcWxUU1QyejBCSm9SRlptZFh2WnJkK1BoUC8xekdWQVpSSmg0dk1ZWVlJU0VHaGlSVEJnWUEvT0NRRFE9PQ==",
+                "idCount": 1
+              },
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            }
+          ]
+        },
+        "longTasks": [
+          {
+            "duration": 82,
+            "startTime": 580.5999999996275
+          },
+          {
+            "duration": 62,
+            "startTime": 3661.7000000011176
+          },
+          {
+            "duration": 222,
+            "startTime": 3910.2000000011176
+          },
+          {
+            "duration": 113,
+            "startTime": 4406.5
+          },
+          {
+            "duration": 89,
+            "startTime": 4599.0999999996275
+          }
+        ],
+        "layoutCount": 22,
+        "recalcStyleCount": 90
+      },
+      "final": {
+        "units": 2,
+        "unitKeys": [],
+        "foldBars": 9,
+        "squashedUnits": 1,
+        "heap": 193447136,
+        "debug": {
+          "debugEnabled": false,
+          "settings": {
+            "enabled": true,
+            "dietMode": "relay",
+            "foldAds": true,
+            "foldRegular": false,
+            "foldSuggested": false,
+            "foldMedia": false,
+            "foldOther": true,
+            "minimizedFoldMode": true,
+            "alwaysShowFoldBar": true,
+            "showTitleMode": "whenFolded",
+            "tooltipMode": "large",
+            "themeMode": "auto",
+            "restrictFoldScope": true,
+            "debugProbe": false,
+            "lang": "auto",
+            "perfMode": true,
+            "perfStubMode": true,
+            "perfContentVisibility": true,
+            "perfModalIsolation": true
+          },
+          "comet": {
+            "intercepted": 5,
+            "patched": 2,
+            "hookRuns": 1,
+            "dCalls": 11817,
+            "patchedModules": [
+              "StoriesTrayRectangularRoot.react [6].default",
+              "CometFeedUnitErrorBoundary.react [6].default"
+            ],
+            "hookActive": true
+          },
+          "cometErrors": [],
+          "registered": {
+            "CometFeedUnitErrorBoundary.react": [
+              "[6].default"
+            ],
+            "CometAdsSideFeedUnitItem.react": [
+              "[6].default"
+            ],
+            "CometHomeRightRailUnit.react": [
+              "[6].default.render"
+            ],
+            "FBReelsTopOfFeedTrayTile.react": [
+              "[6].default"
+            ],
+            "FBReelsRootWrapper.react": [
+              "[6].default"
+            ],
+            "CometFeedStoryFBReelsAttachmentStyle.react": [
+              "[6].default"
+            ],
+            "StoriesTrayRectangularRoot.react": [
+              "[6].default"
+            ],
+            "StoriesTray.react": [
+              "[6].default"
+            ],
+            "StoriesTrayRoot.react": [
+              "[6].default"
+            ],
+            "CometStoriesTray.react": [
+              "[6].default"
+            ],
+            "FriendingCometPYMKGrid.react": [
+              "[6].default"
+            ],
+            "FriendingCometFeedPYMKHScroll.react": [
+              "[6].default"
+            ],
+            "FriendingCometPYMKPanel.react": [
+              "[6].default"
+            ],
+            "CometMarketplaceAdCard.react": [
+              "[6].default"
+            ],
+            "SearchCometResultsAd.react": [
+              "[6].default"
+            ]
+          },
+          "moduleHealth": {
+            "dCalls": 11817,
+            "loaderActive": true,
+            "hookActive": true,
+            "registered": 15,
+            "seen": 2,
+            "patched": 2,
+            "unseen": [
+              "CometAdsSideFeedUnitItem.react",
+              "CometHomeRightRailUnit.react",
+              "FBReelsTopOfFeedTrayTile.react",
+              "FBReelsRootWrapper.react",
+              "CometFeedStoryFBReelsAttachmentStyle.react",
+              "StoriesTray.react",
+              "StoriesTrayRoot.react",
+              "CometStoriesTray.react",
+              "FriendingCometPYMKGrid.react",
+              "FriendingCometFeedPYMKHScroll.react",
+              "FriendingCometPYMKPanel.react",
+              "CometMarketplaceAdCard.react",
+              "SearchCometResultsAd.react"
+            ],
+            "failed": [],
+            "fused": []
+          },
+          "relay": {
+            "ready": true,
+            "sources": 6,
+            "module": "relay-runtime/mutations/RelayRecordSourceProxy"
+          },
+          "counts": {
+            "blocked": 1,
+            "regular": 3,
+            "expanded": 0
+          },
+          "lastError": null,
+          "recent": [
+            {
+              "type": "allowed",
+              "at": 1794322740624,
+              "category": "stories",
+              "unitId": "StoriesTrayRectangularRoot.react_ad",
+              "reason": "component:StoriesTrayRectangularRoot.react",
+              "unitTypename": null,
+              "moduleName": "StoriesTrayRectangularRoot.react"
+            },
+            {
+              "type": "regular",
+              "at": 1794322740663,
+              "category": "regular",
+              "unitId": "UzpfSUZTOjE6LTU4MjIyODg5OTc1ODQ5MTM1NDQ6ZUp3VG03M3cyZW0xOHphODR0V1VFZHYyWS9IS1hlZTJjSWp5aVYzNHZmbld6RVlac1VsTk05YnppcTFiUFhNOXI2V015QXNXTlFaVHNKRFpncDFQbm04UmdXdEpnMnBZTGVDMmptV1Qwclo5akF3aUVDVi9tR0JxcEdDTUhxNC81d1hlckdaaytIU0drZTBRTTk4aUZZWmZUQ3NXdmVucnZmTitJL09SNUFuUC82NjcxWFdZWlVVZFRNY2RwZyt6ajcvditycVBlZFVkUmlZV0dFZWEwZU5iTTVOb2JtcEtabUo4Wmw1T1psNXFmSEorYmtGK2NXb1IzR25Tako3ekdwbkY0T1l6TUlnZnpOcjRhZ0VEQTROcWxUU1QyejBCSm9SRlptZFh2WnJkK1BoUC8xekdWQVpSSmg0dk1ZWVlJU0VHaGlSVEJnWUEvT0NRRFE9PQ==",
+              "unitTypename": "Story",
+              "reason": "no-match",
+              "signal": null,
+              "evidence": {
+                "ownTypename": "Story",
+                "nestedTypename": "Story",
+                "adId": null,
+                "subscribeStatus": null,
+                "joinState": null,
+                "actionSignal": null,
+                "recHeader": null,
+                "source": "props",
+                "id": "UzpfSUZTOjE6LTU4MjIyODg5OTc1ODQ5MTM1NDQ6ZUp3VG03M3cyZW0xOHphODR0V1VFZHYyWS9IS1hlZTJjSWp5aVYzNHZmbld6RVlac1VsTk05YnppcTFiUFhNOXI2V015QXNXTlFaVHNKRFpncDFQbm04UmdXdEpnMnBZTGVDMmptV1Qwclo5akF3aUVDVi9tR0JxcEdDTUhxNC81d1hlckdaaytIU0drZTBRTTk4aUZZWmZUQ3NXdmVucnZmTitJL09SNUFuUC82NjcxWFdZWlVVZFRNY2RwZyt6ajcvditycVBlZFVkUmlZV0dFZWEwZU5iTTVOb2JtcEtabUo4Wmw1T1psNXFmSEorYmtGK2NXb1IzR25Tako3ekdwbkY0T1l6TUlnZnpOcjRhZ0VEQTROcWxUU1QyejBCSm9SRlptZFh2WnJkK1BoUC8xekdWQVpSSmg0dk1ZWVlJU0VHaGlSVEJnWUEvT0NRRFE9PQ==",
+                "idCount": 1
+              },
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "allowed",
+              "at": 1794322743580,
+              "category": "reels",
+              "unitId": "UzpfSVNob3djYXNlX1NGVjoyOmVKeXRsMzFNRTNjWXgrK3VCVjhLRGswOVRjOWt1R1FtVTRqWGEzdjArTWZOVEFTenQ0VDlOVTJhV2x2dFZFcHFNWE5aQ0FnaXExMTF2dFRpbUNBU1V5MnI0RG9GaDZpMUtoS0hDa3hSSENwVFZNU1RPUEFGbmR2dmQzZS9BNmRabUk0Uyt1dnplM3VlNTlQdmN3OWs2Y1dEWlIwbmVnWmE4WGM4NUlidVBjVy9iYm9ZTXpHV3JGeC9zS1BoU0RMWlZIbzNGRDlqVEZyVitObUJONWxMVTdHVzdDYzlXL3M2RGo4NHZRTnZ5MFk3ZkI2Y2VKQXhOdHlDRTBYZjRRU0ZwN2ZuRWZHMmhhWVZTeHhPMXdxVDNaWXpIOCtvMnFvZyt5cnhNUWxUMUhuRU5Nd2dITTQrQ0IrdTBjcDMyNlNiZ3hQVENHUnpVKzI3eDNtb3RDYWM2Q1I2NnU0ZVBsQVhqT0VWYU5wTHhZV1V0YUhCWTFYZnBQbzRaSTNRelAzVGVHeDVDWTd4cXJmOEt2YjhTUnpiMzRCamdWeTBwRGVJWTFITDV0Ni9XbnE3bnlrMXlLd1dQS0tJOUFjRmhEckx2TkprY1N6UGRxeXdPazB1ODBMVFFyTnpjeDVCZkxsRWRwa2lNcmJuSzBqa21CUWx4c1ZoWkdGWHcrT3ljM3lOQXFUMFlGUDlvYS96cDVDKzlzRTlZa3JIdlN5bDhoYVFVK1h3bkJMcEo0cUlCZk8wT24wU3F6VndCcjJCMWJGR280Rk5TallZR1lZeGNqcTlsbUU1TGFmVGNzWWtMY05valRvanh4bFQ5RnlLMXNnWWt0Sm1aNG80TW5PY05yUEYrdW1xYkd0cWFzWkhwclE1Yzk1UHl0U05oSm5nUFh2K1ZNSGp0bnY1eEZDQU5pazh5RTAyQm5MbEljZzFJZkRyOWF5N1Z0NjNPcFpYeUhPOGFrSklXZjN6amNwZ1EzQjBoRlpEVXBDYmo1T1grRldUQWFtYTZxYUhWNnVVa0NzazZhWW1lS2c4d2t1bGF1U0ZhdVFhTlN6N0VpRjA5WEJDL3NhVE4rb2J2RW9BcUxEMHl1MUhSNVBKb3RicUgrSm54QUZBQ1FLZ1hUV0Y1d08zdmFQT0poWlhOK0w3TEVSellwSHllV2pvRk1BczlnVm1uNDJjbVphbWRZd3hoZVgwRE1PbHBMd3lNZDk4R1pnUURWdGVkLzFtV0MxSGE1TmloYlNRelVzbHdNUUxrTFp2K3FtNTFyOWpGSzlBc3pEZklhVi9Pc3c5Wk1tck51SVJXdS9qMEFLL3loaklSUjhndmFpbG92Vms4ZFcxTTkxVTNwR3hIa3FqUWJOcTBSdFFKWURDWnJyTTJhYWNMTHZOYmwxa2NqbHNPV0kwSnB2RHVkeTAwcjdJNmpCWm5GYXp5KzdJTWxuTXprVnlEQkpVNUtvWXRzQjArNWJWTmYybDNWQjBudHIxQTZjQjA5TEtwdDBpMDhrQzAvN0tUZlY1NFlxWXM0bCszeVppbnlXMU9URVM4enhUZEFwZ092bzFkUWplSVZpdGpnWmo5cFdwMWc5UkZlS1JTaWR5MUNZRkM2RWltNGVLQUxCS0Flb1JiOEh0cDcvdUJjcERzeEJUU0xuQjNicmEzWHdOOTNISURpRVBsVXRrOWF2VXNHTHlLazNVY3I1cklPK3VlMmFFVG5CVDFXMXpOV2lOVkRzRnNoOURzaks3aFRrdUYzaXpaNzJFTDZxdjJVNkh6YjdNYWpKYmhDM2dGMW15ell1dGNxQVNlUlNQbUJxQlBEOVFWbkx4Y2lzazMzMndvek0va2t3VzN2VUZ4SEpMQ3VUYm5vVy8vZlB4NEQ5Z280MEE5dGpYaEsxakdWMktualV3T2lPWWZWWFkwL2g0UGw3R0xRU0JSSXg4dFVraFF0N0k1cVUraUZxZS9uNnAvOEJGV29CZVg4ZXZPWnQvTDRGWHlDRnlhQlJTN20vY2Q3VXQwaDREUVVOVm95ZG1JQmV0OGF2bXdXOUNoRTdqVmFsdXF2ZkphQTlWKzY0R1RTTXBDdzlMN1hQQVhZNXNrOU8rZUluclg5QkxUMUowbWdRVytZelNJS0M5dFh2anZWM3VQaEZ0b1BNQUZQV0ZDa25VcVNNdDFPZ1V3RG51ZFFvMWErQVltbWFObkpaTzRYVEcvNk5RQzlHd3ZZODg2N2IrYUpURHRVbkJCc2swQXRuYzFLVUNvT3h0WXdUQzl6c0hMM3hYK3d6VWFqVHZwWXdoWmVQT3FxZHJPMmRGTFYzdThQZTN6dEVRTWE5eVFnVkRvSS9HSnZoVnRNZ2E3WXZRU2ZBTDRPT1FRWU1HYXNrdElHeUlMR2VwN0orRUREa3hyQW9YUG50NDVzTE9IZ2lzdHJCKy9UWUFyT2ZLMmQyaUZyOTZhZXNqN1FCd3h2MzNibEk0bkwyL3hkTXpYcjdiSnQwTXM0ZHNFYnBMRWJWY3Z0MThwK1I0c3BEQndvSHl4bzNIK3BXZ0paSFd1Q2xmYkVqWjBqN1ljZW9QL3lnUHRSLzNVbVNZaEIySnRJSlhmZTVYaVpVU0poR21GSFE3MHFRa0oweURER3JCTFVxUlhsUkF4SDA0SnpQenZibHpUSitBUDZJQWdIYmVzR2N0czJkWjVWb29oeUFsR1BrNHZIZHBXZk5MZDFQd0R1eGR3c1hSNjNXZ1h5OStWQm9VSmJGeXBKSkFwNENzSjd3Z2lma2psZ1RER2NDSW8xbEdyOU14ZXUycnQ1dkROQ0dFTTlSdElsZHRVcml3OGlHYjJCQldsSXBkWnZ1aFUyVmR4OHZCc3c3TmU2aXVlTmpBZUtucHZLb0NoK0FDdVdneWFtbThHZDRUM0VuN1ZYcUlFdGJDQ0UyTFRTaGFwRUdEb1I1VGxNTlNoK3laUkF0ZFB5U0hTVWRuVHI1MEJNT3d0MWRTaXJUaVVWZWpKWHZqKzVlczM3aC9uUWlpNGd5T3NVUC9qbG14aVdRU2hWRjQwZVRuY21SeU9jMnJRQ2xkWlAwQ3RMZ3ZlMkZ4ODBoc3dZUUpHRFoxQ2lsY00ybFdIeWI4a0VQWFlZd0J3LzRHUXN3Y1hBPT06LTU4MjIyODg5OTc1ODQ5MTM1NDQ=",
+              "reason": "unitTypename:ShowcaseFeedUnit",
+              "unitTypename": "ShowcaseFeedUnit",
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "blocked",
+              "at": 1794322743602,
+              "category": "suggestedGroup",
+              "unitId": "client:\t4:edges:2:node",
+              "reason": "unitTypename:GroupsYouShouldJoinFeedUnit",
+              "unitTypename": "GroupsYouShouldJoinFeedUnit",
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "allowed",
+              "at": 1794322744073,
+              "category": "suggested",
+              "unitId": "UzpfSUZTOjE6LTU4MjIyODg5OTc1ODQ5MTM1NDQ6ZUp3VHU3NW01N0VwWHcrMmZtTFVsQkhic21mNTNKZDc5cktLc29sdGVYdno5cjREdW1KZnVvK3U1aFU3dEdmbWVsNUxHWkVHSmpVR1U3Q1FHWU1ZUXhwVTBXb210eXZpVFBlWWZ2U3YzZEt5NWd5N05LUEhsQVltSmwxRHVJSFNEQXdNNGdmMUpiNG1BQm1xUXRKTWJsSXdxWHNDVEdhTDNsem9XL2p1MUlUWVZBWlJGaDFweGthK3pPTDQ0dFNTK015OCtMVFUxQlJHYVFic2tJSEhTNHdoUmtpSWdTSEpsSUVCQUxDWVNhbz0=",
+              "reason": "actors[0].subscribe_status",
+              "unitTypename": "Story",
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "regular",
+              "at": 1794322745913,
+              "category": "regular",
+              "unitId": "UzpfSUZTOjE6LTU4MjIyODg0NDc3MTEyMjU4ODM6ZUp3VFc3MXYydm9MVDY4ZXp0YVVFWHUxWnZYdGhwbUgyVVQ1eEhhYy9iYjM3eDVkc1dNTHBxem5GZHR3ZU9aNlhrc1prUmNzYWd5bVlDR3piMXYyYnpTRTYwaURxbDh0N01aeWFzS05LZWQzN1dlOHA4ZHlpcEhwRGhPTS80Y0pwdm9RTTk4aGd6N0dGWFV3Z1czN0dFVlczV0ZrNmVGNjgxbGtCdmNreGtVcUROODRQMTFZdFVyNnpXcEdoazluR05uZWNiOWlsb0twRndIYkxzMEF0MSthMFhOZUk3UGFtdG1uV3A2MW51Tzc4bUxwUkJETndDQitVSHArZ3dNREE0TnFsVFNUMnowQkpvU2xadDFQSDU4OGN2dmEzdFJVQmxFbUhpOHhoaGdoSVFhR0pGTUdCZ0FTOElOdg==",
+              "unitTypename": "Story",
+              "reason": "no-match",
+              "signal": null,
+              "evidence": {
+                "ownTypename": "Story",
+                "nestedTypename": "Story",
+                "adId": null,
+                "subscribeStatus": null,
+                "joinState": null,
+                "actionSignal": null,
+                "recHeader": null,
+                "source": "props",
+                "id": "UzpfSUZTOjE6LTU4MjIyODg0NDc3MTEyMjU4ODM6ZUp3VFc3MXYydm9MVDY4ZXp0YVVFWHUxWnZYdGhwbUgyVVQ1eEhhYy9iYjM3eDVkc1dNTHBxem5GZHR3ZU9aNlhrc1prUmNzYWd5bVlDR3piMXYyYnpTRTYwaURxbDh0N01aeWFzS05LZWQzN1dlOHA4ZHlpcEhwRGhPTS80Y0pwdm9RTTk4aGd6N0dGWFV3Z1czN0dFVlczV0ZrNmVGNjgxbGtCdmNreGtVcUROODRQMTFZdFVyNnpXcEdoazluR05uZWNiOWlsb0twRndIYkxzMEF0MSthMFhOZUk3UGFtdG1uV3A2MW51Tzc4bUxwUkJETndDQitVSHArZ3dNREE0TnFsVFNUMnowQkpvU2xadDFQSDU4OGN2dmEzdFJVQmxFbUhpOHhoaGdoSVFhR0pGTUdCZ0FTOElOdg==",
+                "idCount": 1
+              },
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "regular",
+              "at": 1794322746870,
+              "category": "regular",
+              "unitId": "UzpfSTYxNTk1NDU2MzY4ODU2OjE0Njg1OTM4NTMzNTQ0NTI6Nzc0OllUb3dPbnQ5OjU6ZUp5OWpyRU93akFNUlArbFgyREhhWnhRZFdzSGhqUVNkR0YwbUdBQVMwVnFLZUxmcVdDaUN4dW4wMDN2cENjY3FxUEk0cVVDMURDTDVnTXlFZ1F3aFY4OUJaSVhBRXNjY2xld3ZCdm9saFVBbEdwZGlyYU42aVJZZkFGcnlqWUIxcHhxWGZOODNTWDZmWVI1djZscm81VHFtUDl6aTNsTWE2MXV5dFp0QzhhNjVqdXR6Qzh1ZGdUUUFnWDFTYnRkTEhHcmcwcm1SMGY3S096UkhqK1lEZDNKb2Yxb0JGOVFJYkFXb3M6MTc5NDI5MDAwMToxNzk0MjkwMDM4",
+              "unitTypename": "Story",
+              "reason": "no-match",
+              "signal": null,
+              "evidence": {
+                "ownTypename": "Story",
+                "nestedTypename": "Story",
+                "adId": null,
+                "subscribeStatus": null,
+                "joinState": null,
+                "actionSignal": null,
+                "recHeader": null,
+                "source": "props",
+                "id": "UzpfSTYxNTk1NDU2MzY4ODU2OjE0Njg1OTM4NTMzNTQ0NTI6Nzc0OllUb3dPbnQ5OjU6ZUp5OWpyRU93akFNUlArbFgyREhhWnhRZFdzSGhqUVNkR0YwbUdBQVMwVnFLZUxmcVdDaUN4dW4wMDN2cENjY3FxUEk0cVVDMURDTDVnTXlFZ1F3aFY4OUJaSVhBRXNjY2xld3ZCdm9saFVBbEdwZGlyYU42aVJZZkFGcnlqWUIxcHhxWGZOODNTWDZmWVI1djZscm81VHFtUDl6aTNsTWE2MXV5dFp0QzhhNjVqdXR6Qzh1ZGdUUUFnWDFTYnRkTEhHcmcwcm1SMGY3S096UkhqK1lEZDNKb2Yxb0JGOVFJYkFXb3M6MTc5NDI5MDAwMToxNzk0MjkwMDM4",
+                "idCount": 1
+              },
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "allowed",
+              "at": 1794322746973,
+              "category": "suggested",
+              "unitId": "UzpfSUZTOjE6LTU4MjIyODg0NDc3MTEyMjU4ODM6ZUp3VGUzYnRWL1B4dzQydlZEUmx4STVOM25aMmQ4OEdObEUrc1NXbjM3MjZ2VjlYYk5HdUtldDV4WTRkbkxtZTExSkc1QVdMR29NcFdNaU1RWXdoRGFwb05aUGJGWEdtTzB4M0hqVDhiam5leUNyTjZER2xnWW1wS2dOdW9EUURBNFA0UWVrRmtndUFERlVoYVNZM0taalVQUUVtc3c4TGZreGE5K3BERjFNcWd5aUxqalJqSTE5bWNYeHhha2w4Wmw1OFdtcHFDcU0wQTNiSXdPTWx4aEFqSk1UQWtHVEt3QUFBS0dsSTNBPT0=",
+              "reason": "to.viewer_forum_join_state",
+              "unitTypename": "Story",
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            },
+            {
+              "type": "allowed",
+              "at": 1794322747516,
+              "category": "suggested",
+              "unitId": "UzpfSUZTOjE6LTU4MjIyODg0NDc3MTEyMjU4ODM6ZUp3VDI5Zjk4Tm42SmErdmlXcktpQzFhUFdmVjBuOU5HYUo4WWovZWZUM3paSSt1Mkt0bE05ZnppajA3QWlRdFpVVGVNYXN4bUlLRnpCakVHTktnaWxZenVWMFJaL3JGOU83Ry93bHIvalJsU0RONlRHbGdZdEkxaEJzb3pjREFJSDVRZXNHOEIwQ0dxcEEwazVzVVRPcWVBSlBaaWZWN3V0djJUZjJxbU1vZ3lxSWp6ZGpJbDFrY1g1eGFFcCtaRjUrV21wckNLTTJBSFRMd2VJa3h4QWdKTVRBa21USXdBQUM5UkV1Nw==",
+              "reason": "actors[0].subscribe_status",
+              "unitTypename": "Story",
+              "moduleName": "CometFeedUnitErrorBoundary.react"
+            }
+          ]
+        },
+        "longTasks": [
+          {
+            "duration": 82,
+            "startTime": 580.5999999996275
+          },
+          {
+            "duration": 62,
+            "startTime": 3661.7000000011176
+          },
+          {
+            "duration": 222,
+            "startTime": 3910.2000000011176
+          },
+          {
+            "duration": 113,
+            "startTime": 4406.5
+          },
+          {
+            "duration": 89,
+            "startTime": 4599.0999999996275
+          },
+          {
+            "duration": 145,
+            "startTime": 6773
+          },
+          {
+            "duration": 86,
+            "startTime": 6967.5999999996275
+          },
+          {
+            "duration": 247,
+            "startTime": 7265.0999999996275
+          },
+          {
+            "duration": 102,
+            "startTime": 7532.5999999996275
+          },
+          {
+            "duration": 75,
+            "startTime": 7638.9000000003725
+          },
+          {
+            "duration": 63,
+            "startTime": 7771.9000000003725
+          },
+          {
+            "duration": 50,
+            "startTime": 7846.9000000003725
+          },
+          {
+            "duration": 273,
+            "startTime": 9088.400000000373
+          },
+          {
+            "duration": 70,
+            "startTime": 9446.599999999627
+          },
+          {
+            "duration": 104,
+            "startTime": 9717.300000000745
+          },
+          {
+            "duration": 542,
+            "startTime": 9931.5
+          },
+          {
+            "duration": 452,
+            "startTime": 10657.5
+          }
+        ],
+        "layoutCount": 69,
+        "recalcStyleCount": 149
+      },
+      "delta": {
+        "heap": 68702228,
+        "domUnits": 0,
+        "foldBars": 7,
+        "squashedUnits": 1,
+        "layoutCount": 47,
+        "recalcStyleCount": 59
+      },
+      "longTasks": {
+        "count": 17,
+        "maxDuration": 542,
+        "tbt": 1927
+      }
+    }
+  ],
+  "aggregates": {
+    "off": {
+      "runs": 1,
+      "validRuns": 0,
+      "invalidRuns": 1,
+      "metrics": {
+        "heapDeltaBytes": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "domUnitsDelta": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "layoutCount": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "recalcStyleCount": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "longTaskCount": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "maxLongTaskMs": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "tbtMs": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        }
+      }
+    },
+    "relay": {
+      "runs": 1,
+      "validRuns": 0,
+      "invalidRuns": 1,
+      "metrics": {
+        "heapDeltaBytes": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "domUnitsDelta": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "layoutCount": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "recalcStyleCount": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "longTaskCount": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "maxLongTaskMs": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "tbtMs": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        }
+      }
+    },
+    "dom": {
+      "runs": 1,
+      "validRuns": 0,
+      "invalidRuns": 1,
+      "metrics": {
+        "heapDeltaBytes": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "domUnitsDelta": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "layoutCount": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "recalcStyleCount": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "longTaskCount": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "maxLongTaskMs": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        },
+        "tbtMs": {
+          "count": 0,
+          "median": null,
+          "p95": null,
+          "max": null
+        }
+      }
+    }
+  }
+}

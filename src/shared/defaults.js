@@ -364,7 +364,7 @@
     return { text: '', color: '' };
   }
 
-  const EXTENSION_VERSION = '3.0.3';
+  const EXTENSION_VERSION = '3.0.5';
 
   globalThis.FB_DIET_DEFAULTS = {
     SETTINGS: DEFAULT_SETTINGS,

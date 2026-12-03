@@ -171,18 +171,32 @@ window.FBDietDOMSuggested = (() => {
       debugLog.primaryAuthor = (primaryHeading.textContent || '').trim();
     }
 
+    const msgEl = container.querySelector('[data-ad-preview="message"], [data-ad-comet-preview="message"], [data-testid="post_message"]');
+
     let topHeader = container.querySelector('header, [data-ad-comet-preview="header"]');
     if (topHeader && isInsideNestedReshare(topHeader, container)) {
       topHeader = null;
     }
     if (!topHeader && primaryHeading) {
       topHeader = primaryHeading.closest('header, [data-ad-comet-preview="header"]') ||
-                  primaryHeading.closest('div[class*="header"]') ||
-                  (primaryHeading.parentElement && primaryHeading.parentElement.parentElement) ||
-                  primaryHeading.parentElement;
+                  primaryHeading.closest('div[class*="header"]');
+      if (!topHeader) {
+        let cur = primaryHeading.parentElement;
+        let candidate = (cur && cur.parentElement) || cur;
+        while (cur && cur !== container) {
+          if (isInsideNestedReshare(cur, container)) break;
+          if (msgEl && (cur.contains(msgEl) || cur === msgEl)) break;
+          if (cur.querySelector && cur.querySelector('[data-ad-preview="message"], [data-ad-comet-preview="message"], [data-testid="post_message"]')) break;
+          if (cur !== primaryHeading.parentElement && cur.querySelector && cur.querySelector('[data-ad-preview="message_container"], [data-ad-preview="attachment"], [data-ad-rendering-role="story_message"], form')) break;
+          candidate = cur;
+          if (cur.querySelector && cur.querySelector('[aria-haspopup="menu"]')) {
+            break;
+          }
+          cur = cur.parentElement;
+        }
+        topHeader = candidate;
+      }
     }
-
-    const msgEl = container.querySelector('[data-ad-preview="message"], [data-ad-comet-preview="message"], [data-testid="post_message"]');
     return { primaryHeading, topHeader, msgEl };
   }
 
@@ -358,11 +372,13 @@ window.FBDietDOMSuggested = (() => {
 
   /** Step 5: suggestion labels rendered above the post message. */
   function scanPreMessageLabels(container, msgEl, debugLog) {
-    const topSpans = container.querySelectorAll('div[dir="auto"] > span, span[dir="auto"]');
+    const topSpans = container.querySelectorAll('span, div[dir="auto"] > span');
     for (const span of topSpans) {
       if (msgEl && (msgEl.contains(span) || msgEl === span)) continue;
       if (isInsideNestedReshare(span, container)) continue;
       const text = (span.textContent || '').trim();
+      if (!text || text.length > 50) continue;
+      if (text.indexOf('留言') !== -1 || text.indexOf('回應') !== -1 || text.indexOf('commented') !== -1) continue;
       for (const kw of SUGGESTED_TEXT_KEYWORDS) {
         if (text === kw || (text.startsWith(kw) && text.length <= kw.length + 5)) {
           return {

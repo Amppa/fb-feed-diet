@@ -11,18 +11,17 @@
   --fb-diet-perf-comment-intrinsic: 60px;
 }
 
-/* 1. Content Visibility: Skip offscreen feed posts layout & rendering */
-html.fb-diet-perf-cv div[role="feed"] > div,
-html.fb-diet-perf-cv div[role="main"] [role="article"] {
+/* 1. Content Visibility: Skip offscreen feed posts layout & rendering.
+   Target top-level feed units only to avoid nested content-visibility
+   and omit :has() ancestor scans that trigger broad style invalidation. */
+html.fb-diet-perf-cv div[role="feed"] > div {
   content-visibility: auto;
   contain-intrinsic-size: auto var(--fb-diet-perf-post-intrinsic);
 }
 
-/* Intrinsic size adjustments for folded units (prevents scroll jumps) */
-html.fb-diet-perf-cv div[role="feed"] > div:has(.fb-diet-fold-bar),
-html.fb-diet-perf-cv div[role="feed"] > div:has(.fb-diet-titlebar),
-html.fb-diet-perf-cv div[role="main"] [role="article"]:has(.fb-diet-fold-bar),
-html.fb-diet-perf-cv div[role="main"] [role="article"]:has(.fb-diet-titlebar) {
+/* Intrinsic size hint for folded feed wrappers and title bars (no :has() scan) */
+html.fb-diet-perf-cv div[role="feed"] > div.fb-diet-feed-unit-folded,
+html.fb-diet-perf-cv .fb-diet-titlebar {
   contain-intrinsic-size: auto var(--fb-diet-perf-folded-intrinsic);
 }
 

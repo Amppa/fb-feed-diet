@@ -51,13 +51,21 @@ window.FBDietFold = (() => {
     const relay = window.FBDietRelay;
     const relayReady = Boolean(relay && typeof relay.isReady === 'function' && relay.isReady());
 
+    const pathname = window.location ? window.location.pathname : undefined;
     let scopeAllowed = true;
     try {
       const defaults = window.FB_DIET_DEFAULTS;
       if (defaults && typeof defaults.isFoldScopeAllowed === 'function') {
-        scopeAllowed = defaults.isFoldScopeAllowed(window.location ? window.location.pathname : undefined);
+        scopeAllowed = defaults.isFoldScopeAllowed(pathname);
       }
     } catch (e) {}
+
+    // A canonical photo/media route is fold-allowed so a feed behind a photo lightbox keeps its
+    // state, but a direct `/profile-or-page/photos/...` visit has no feed module to load. Do
+    // not mistake that expected absence for a renamed Comet component. Photo IDs may be numeric
+    // or Facebook's opaque `pfbid...` form, so the route shape — not the ID encoding — is key.
+    const photoPermalink = typeof pathname === 'string' &&
+      /^\/[^/]+\/photos\/[^/]+(?:\/[^/]+)?\/?$/.test(pathname);
 
     const report = {
       suspected: false,
@@ -69,7 +77,8 @@ window.FBDietFold = (() => {
       fused: health && health.fused ? health.fused : [],
       hydration: getHydration().count,
       relayReady,
-      scopeAllowed
+      scopeAllowed,
+      photoPermalink
     };
 
     report.suspected = Boolean(
@@ -78,7 +87,8 @@ window.FBDietFold = (() => {
       health.seen === 0 &&
       report.fused.length === 0 &&
       relayReady &&
-      scopeAllowed
+      scopeAllowed &&
+      !photoPermalink
     );
     return report;
   }
@@ -164,6 +174,25 @@ window.FBDietFold = (() => {
       display: none !important;
     }
   `;
+  const RIGHT_RAIL_HYDRATED_CSS = `
+    /* Post-hydration right rail suppression: drops broad :is(div, li):has() scan */
+    :is(div[role="complementary"], aside, [data-pagelet*="RightRail"]) :is(
+      a[attributionsrc],
+      a[target^="rhcad"],
+      a[href*="fbclid="],
+      a[href*="/l.php"]
+    ),
+    .CometHomeRightRailUnit:has(.adhidden, .fb-diet-side-ad-hidden),
+    .adhidden,
+    .fb-diet-side-ad-hidden {
+      display: none !important;
+    }
+  `;
+  let rightRailHydrated = false;
+
+  function activeRightRailCss() {
+    return rightRailHydrated ? RIGHT_RAIL_HYDRATED_CSS : RIGHT_RAIL_PREHIDE_CSS;
+  }
 
   function syncRightRailStyle(doc) {
     try {
@@ -190,17 +219,26 @@ window.FBDietFold = (() => {
         return false;
       }
 
+      const css = activeRightRailCss();
       if (!style) {
         style = targetDoc.createElement('style');
         style.id = RIGHT_RAIL_STYLE_ID;
-        style.textContent = RIGHT_RAIL_PREHIDE_CSS;
+        style.textContent = css;
         (targetDoc.head || targetDoc.documentElement).appendChild(style);
+      } else if (style.textContent !== css) {
+        style.textContent = css;
       }
       return true;
     } catch (e) {
       // Non-fatal
       return false;
     }
+  }
+
+  function narrowRightRailStyle(doc) {
+    if (rightRailHydrated) return false;
+    rightRailHydrated = true;
+    return syncRightRailStyle(doc);
   }
 
   /**
@@ -301,6 +339,7 @@ window.FBDietFold = (() => {
     },
     install,
     syncRightRailStyle,
+    narrowRightRailStyle,
     checkModuleDrift,
     getStatus: () => ({
       hideMode: getConfig().HIDE_MODE,

@@ -6,11 +6,13 @@ window.FBDietRelay = (() => {
   'use strict';
 
   const RELAY_PROXY_MODULE = 'relay-runtime/mutations/RelayRecordSourceProxy';
+  const RELAY_ENV_MODULE = 'CometRelayEnvironment';
   const MAX_SOURCES = 6;
 
   // Most recently created store proxies, newest first. Keeping a few of them means a feed
   // unit committed earlier in the session is still readable while scrolling.
   const sources = [];
+  let cachedEnv = null;
   let ready = false;
   let installed = false;
   let lastError = null;
@@ -28,6 +30,7 @@ window.FBDietRelay = (() => {
     protoHooked: 0,     // prototype.get was patched (see patchPrototype)
     alreadyPatched: 0,  // prototype.get already carried our mark
     protoHits: 0,       // calls to get() seen after the prototype patch
+    envHits: 0,         // sources captured via CometRelayEnvironment.getStore().getSource()
     reorders: 0,        // times sources had to be reorganized (new or non-MRU store)
     shapeMismatch: 0,   // accessor throws from a field of the wrong shape (never an error)
     lastShapeMismatch: null
@@ -264,7 +267,57 @@ window.FBDietRelay = (() => {
     }
   }
 
-  function readOne(container, field, args, mode) {
+  /** Format Relay storage key for parameterized fields: field(k1:v1,k2:v2). */
+  function formatStorageKey(field, args) {
+    if (!args || typeof args !== 'object') return null;
+    const keys = Object.keys(args).sort();
+    if (!keys.length) return null;
+    const parts = [];
+    for (let i = 0; i < keys.length; i += 1) {
+      const key = keys[i];
+      const val = args[key];
+      if (val === undefined) continue;
+      try {
+        parts.push(key + ':' + JSON.stringify(val));
+      } catch (e) {
+        return null;
+      }
+    }
+    return parts.length ? field + '(' + parts.join(',') + ')' : null;
+  }
+
+  /** Dereference Relay normalized { __ref } / { __refs } objects against a raw RecordSource. */
+  function resolveRawRef(val, source) {
+    if (!val || typeof val !== 'object' || !source || typeof source.get !== 'function') return val;
+    if (typeof val.__ref === 'string') {
+      try {
+        return source.get(val.__ref);
+      } catch (e) {
+        recordError(e);
+        return undefined;
+      }
+    }
+    if (Array.isArray(val.__refs)) {
+      const list = [];
+      for (let i = 0; i < val.__refs.length; i += 1) {
+        const refId = val.__refs[i];
+        if (typeof refId !== 'string') {
+          list.push(null);
+          continue;
+        }
+        try {
+          list.push(source.get(refId) || null);
+        } catch (e) {
+          recordError(e);
+          list.push(null);
+        }
+      }
+      return list;
+    }
+    return val;
+  }
+
+  function readOne(container, field, args, mode, source) {
     if (container === null || container === undefined) return undefined;
 
     // Relay records are read through RecordProxy accessors
@@ -284,8 +337,15 @@ window.FBDietRelay = (() => {
       return safeAccessor('getValue(' + field + ')', () => container.getValue(field, args)).value;
     }
 
-    // Plain objects (also what the Node harness feeds in) are read directly
-    if (typeof container === 'object') return container[field];
+    // Raw RelayRecordSource records and plain test objects
+    if (typeof container === 'object') {
+      let val = container[field];
+      if (val === undefined && args && typeof args === 'object') {
+        const storageKey = formatStorageKey(field, args);
+        if (storageKey) val = container[storageKey];
+      }
+      return resolveRawRef(val, source);
+    }
 
     return undefined;
   }
@@ -329,7 +389,7 @@ window.FBDietRelay = (() => {
       }
 
       const parsed = splitArgs(name, options);
-      current = readOne(current, parsed.field, parsed.args, mode);
+      current = readOne(current, parsed.field, parsed.args, mode, source);
     }
 
     return current;
@@ -340,6 +400,32 @@ window.FBDietRelay = (() => {
 
   let loggedRsSuccess = false;
 
+  /** Read-only fallback: capture active RelayRecordSource from CometRelayEnvironment. */
+  function resolveEnvSource() {
+    if (!cachedEnv) {
+      if (typeof window === 'undefined' || typeof window.require !== 'function') return null;
+      try {
+        const env = window.require(RELAY_ENV_MODULE);
+        if (env && typeof env.getStore === 'function') cachedEnv = env;
+      } catch (e) {
+        return null;
+      }
+    }
+    if (!cachedEnv) return null;
+    try {
+      const store = cachedEnv.getStore();
+      const src = store && typeof store.getSource === 'function' ? store.getSource() : null;
+      if (!src || typeof src.get !== 'function') return null;
+      if (sources.indexOf(src) === -1) {
+        capture.envHits += 1;
+        rememberSource(src);
+      }
+      return src;
+    } catch (e) {
+      return null;
+    }
+  }
+
   function checkGlobalStore() {
     if (window.___rs && typeof window.___rs.get === 'function') {
       if (!loggedRsSuccess) {
@@ -349,6 +435,9 @@ window.FBDietRelay = (() => {
       rememberSource(window.___rs);
       ready = true;
       return true;
+    }
+    if (sources.length === 0) {
+      return Boolean(resolveEnvSource());
     }
     return false;
   }
@@ -401,8 +490,14 @@ window.FBDietRelay = (() => {
     RELAY_PROXY_MODULE,
     read,
     readFirst,
-    isReady: () => Boolean(window.___rs || sources.length > 0 || ready),
-    getSourceCount: () => (window.___rs ? Math.max(1, sources.length) : sources.length),
+    isReady: () => {
+      if (!window.___rs && sources.length === 0) resolveEnvSource();
+      return Boolean(window.___rs || sources.length > 0 || ready);
+    },
+    getSourceCount: () => {
+      if (!window.___rs && sources.length === 0) resolveEnvSource();
+      return window.___rs ? Math.max(1, sources.length) : sources.length;
+    },
     getLastError: () => lastError,
     /** Capture diagnostics for the probe report (`proxy.relay.capture`). */
     getCaptureStats() {
@@ -418,6 +513,7 @@ window.FBDietRelay = (() => {
         protoHooked: capture.protoHooked,
         alreadyPatched: capture.alreadyPatched,
         protoHits: capture.protoHits,
+        envHits: capture.envHits,
         reorders: capture.reorders,
         shapeMismatch: capture.shapeMismatch,
         lastShapeMismatch: capture.lastShapeMismatch

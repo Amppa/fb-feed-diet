@@ -27,7 +27,7 @@
   // LOG_FLUSH_DELAY_MS with a read-merge-write, capped at MAX_PERSISTED_LOGS entries.
   const LOG_KEY = 'fbDietLog';
   const MAX_PERSISTED_LOGS = 300;
-  const LOG_FLUSH_DELAY_MS = 2000;
+  const LOG_FLUSH_DELAY_MS = 10000;
   let logBuffer = [];
   let logFlushTimer = null;
 
@@ -263,6 +263,21 @@
     await safeStorageSet({ [LOG_KEY]: merged });
   }
 
+  function flushPendingLogNow() {
+    if (isShutDown || logBuffer.length === 0) return;
+    if (logFlushTimer) {
+      clearTimeout(logFlushTimer);
+      logFlushTimer = null;
+    }
+    flushPersistedLog();
+  }
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushPendingLogNow();
+    });
+  }
+
   function handleMainMessage(event) {
     try {
       if (isShutDown || event.source !== window) return;
@@ -320,6 +335,8 @@
    * chrome.storage.local (key 'detectedFbTheme') so extension pages (Popup, Options)
    * can adapt automatically.
    */
+  let lastDetectedTheme = null;
+
   function detectAndSyncFbTheme() {
     if (typeof document === 'undefined' || !isExtensionValid()) return;
     const docEl = document.documentElement;
@@ -329,6 +346,8 @@
         ? false
         : Boolean(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     const detectedTheme = isDark ? 'dark' : 'light';
+    if (detectedTheme === lastDetectedTheme) return;
+    lastDetectedTheme = detectedTheme;
     safeStorageSet({ detectedFbTheme: detectedTheme });
   }
 

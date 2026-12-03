@@ -9,6 +9,58 @@ window.FBDietFoldComponents = (() => {
     byModule: {}
   };
 
+  const CLASS_FEED_UNIT_FOLDED = 'fb-diet-feed-unit-folded';
+
+  function findFeedWrapper(node) {
+    let cur = node;
+    while (cur && cur.parentElement) {
+      const parent = cur.parentElement;
+      if (typeof parent.getAttribute === 'function' && parent.getAttribute('role') === 'feed') {
+        return cur;
+      }
+      cur = parent;
+    }
+    return null;
+  }
+
+  /**
+   * Once initial SSR units have committed and the page has scrolled, newly mounted
+   * feed units come from client-side pagination and can fold on their first render.
+   */
+  function isPostLoadScroll() {
+    if (hydrationStats.count <= 0) return false;
+    if (typeof window === 'undefined') return false;
+    return typeof window.scrollY === 'number' && window.scrollY > 0;
+  }
+
+  const eventSubscribers = {
+    'fb-diet:settings-changed': new Set(),
+    'fb-diet:relay-ready': new Set()
+  };
+  const boundWindowHandlers = {};
+
+  function subscribeWindowEvent(eventName, handler) {
+    const subs = eventSubscribers[eventName];
+    if (!subs || typeof handler !== 'function') return () => {};
+    if (!boundWindowHandlers[eventName] && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      const dispatch = () => {
+        subs.forEach((fn) => {
+          try { fn(); } catch (e) {}
+        });
+      };
+      boundWindowHandlers[eventName] = dispatch;
+      window.addEventListener(eventName, dispatch);
+    }
+    subs.add(handler);
+    return () => {
+      subs.delete(handler);
+      if (subs.size === 0 && boundWindowHandlers[eventName] && typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+        window.removeEventListener(eventName, boundWindowHandlers[eventName]);
+        delete boundWindowHandlers[eventName];
+      }
+    };
+  }
+
   const enrichmentCache = new Map();
   const ENRICHMENT_CACHE_MAX = 300;
   const enrichmentStats = { hits: 0, misses: 0 };
@@ -181,8 +233,9 @@ window.FBDietFoldComponents = (() => {
     const FoldContext = getFoldContext(React);
     const isNested = FoldContext && typeof React.useContext === 'function' ? React.useContext(FoldContext) : false;
 
+    const initialHydrated = isPostLoadScroll();
     const [tick, setTick] = typeof React.useState === 'function' ? React.useState(0) : [0, function noop() {}];
-    const [isHydrated, setIsHydrated] = typeof React.useState === 'function' ? React.useState(false) : [true, function noop() {}];
+    const [isHydrated, setIsHydrated] = typeof React.useState === 'function' ? React.useState(initialHydrated) : [true, function noop() {}];
     // Three DOM slots converge in one state; per-detector evidence kept for render/probe.
     const [domScan, setDomScan] = typeof React.useState === 'function' ? React.useState({ suggested: null, sponsored: null, surface: null }) : [{ suggested: null, sponsored: null, surface: null }, function noop() {}];
     const containerRef = (React && typeof React.useRef === 'function') ? React.useRef(null) : { current: null };
@@ -192,8 +245,7 @@ window.FBDietFoldComponents = (() => {
     if (typeof React.useEffect === 'function') {
       React.useEffect(() => {
         const refresh = () => setTick((value) => value + 1);
-        window.addEventListener('fb-diet:settings-changed', refresh);
-        return () => window.removeEventListener('fb-diet:settings-changed', refresh);
+        return subscribeWindowEvent('fb-diet:settings-changed', refresh);
       }, []);
     }
 
@@ -204,15 +256,16 @@ window.FBDietFoldComponents = (() => {
             setTick((value) => value + 1);
           }
         };
-        window.addEventListener('fb-diet:relay-ready', onRelayReady);
-        return () => window.removeEventListener('fb-diet:relay-ready', onRelayReady);
+        return subscribeWindowEvent('fb-diet:relay-ready', onRelayReady);
       }, []);
     }
 
     const useSafeLayoutEffect = React.useLayoutEffect || React.useEffect;
     if (typeof useSafeLayoutEffect === 'function') {
       useSafeLayoutEffect(() => {
-        setIsHydrated(true);
+        if (!initialHydrated) {
+          setIsHydrated(true);
+        }
         const mod = props.moduleName || 'unit';
         hydrationStats.count += 1;
         hydrationStats.byModule[mod] = (hydrationStats.byModule[mod] || 0) + 1;
@@ -275,6 +328,31 @@ window.FBDietFoldComponents = (() => {
           }
         }
       }, [isHydrated, isNested, domScan]);
+    }
+
+    if (typeof useSafeLayoutEffect === 'function') {
+      useSafeLayoutEffect(() => {
+        if (!isHydrated || isNested) return;
+        const el = containerRef.current;
+        if (!el) return;
+        const wrapper = findFeedWrapper(el);
+        if (!wrapper || !wrapper.classList) return;
+        const isHidden = Boolean(el.classList && el.classList.contains('fb-diet-fold-hidden'));
+        if (wrapper.classList.contains(CLASS_FEED_UNIT_FOLDED) !== isHidden) {
+          wrapper.classList.toggle(CLASS_FEED_UNIT_FOLDED, isHidden);
+        }
+      }, [isHydrated, isNested, tick, domScan]);
+    }
+
+    if (typeof React.useEffect === 'function') {
+      React.useEffect(() => () => {
+        const el = containerRef.current;
+        if (!el) return;
+        const wrapper = findFeedWrapper(el);
+        if (wrapper && wrapper.classList && wrapper.classList.contains(CLASS_FEED_UNIT_FOLDED)) {
+          wrapper.classList.remove(CLASS_FEED_UNIT_FOLDED);
+        }
+      }, []);
     }
 
     if (isNested || !isHydrated) return rendered;
@@ -431,6 +509,9 @@ window.FBDietFoldComponents = (() => {
         setIsHydrated(true);
         hydrationStats.count += 1;
         hydrationStats.byModule['SideAdHidden'] = (hydrationStats.byModule['SideAdHidden'] || 0) + 1;
+        if (window.FBDietFold && typeof window.FBDietFold.narrowRightRailStyle === 'function') {
+          window.FBDietFold.narrowRightRailStyle();
+        }
       }, []);
     }
 
@@ -459,6 +540,9 @@ window.FBDietFoldComponents = (() => {
         setIsHydrated(true);
         hydrationStats.count += 1;
         hydrationStats.byModule['RightRailUnitWrapper'] = (hydrationStats.byModule['RightRailUnitWrapper'] || 0) + 1;
+        if (window.FBDietFold && typeof window.FBDietFold.narrowRightRailStyle === 'function') {
+          window.FBDietFold.narrowRightRailStyle();
+        }
       }, []);
     }
 

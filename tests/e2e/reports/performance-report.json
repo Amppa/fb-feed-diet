@@ -1,0 +1,115 @@
+{
+  "timestamp": "2026-11-10T13:10:37.540Z",
+  "config": {
+    "scrollCount": 3,
+    "scrollDelay": 700
+  },
+  "metrics": {
+    "initialHeapBytes": 118896548,
+    "finalHeapBytes": 113760444,
+    "heapGrowthBytes": -5136104,
+    "initialNodes": 2608,
+    "finalNodes": 5725,
+    "nodesGrowth": 3117,
+    "foldBars": 0,
+    "squashedUnits": 0,
+    "longTasksCount": 8,
+    "maxTaskDurationMs": 139,
+    "totalBlockingTimeMs": 255,
+    "layoutCount": 37,
+    "recalcStyleCount": 41
+  },
+  "heapProgression": [
+    {
+      "reload": 1,
+      "step": 1,
+      "usedHeapMB": "98.9",
+      "nodes": 3930,
+      "foldBars": 0,
+      "squashedUnits": 0,
+      "ads": 0,
+      "suggested": 0
+    },
+    {
+      "reload": 1,
+      "step": 2,
+      "usedHeapMB": "101.9",
+      "nodes": 3843,
+      "foldBars": 0,
+      "squashedUnits": 0,
+      "ads": 0,
+      "suggested": 0
+    },
+    {
+      "reload": 1,
+      "step": 3,
+      "usedHeapMB": "102.3",
+      "nodes": 3676,
+      "foldBars": 0,
+      "squashedUnits": 0,
+      "ads": 0,
+      "suggested": 0
+    }
+  ],
+  "longTasks": [
+    {
+      "name": "self",
+      "startTime": 9592,
+      "duration": 70
+    },
+    {
+      "name": "self",
+      "startTime": 9686,
+      "duration": 67
+    },
+    {
+      "name": "self",
+      "startTime": 9939,
+      "duration": 56
+    },
+    {
+      "name": "self",
+      "startTime": 10209,
+      "duration": 54
+    },
+    {
+      "name": "self",
+      "startTime": 11793,
+      "duration": 127
+    },
+    {
+      "name": "self",
+      "startTime": 12168,
+      "duration": 91
+    },
+    {
+      "name": "self",
+      "startTime": 12372,
+      "duration": 139
+    },
+    {
+      "name": "self",
+      "startTime": 12558,
+      "duration": 51
+    }
+  ],
+  "sideEffects": {
+    "reactErrors": [],
+    "fbDietErrors": [],
+    "generalErrors": [
+      {
+        "text": "Failed to load resource: net::ERR_FAILED"
+      },
+      {
+        "text": "Failed to load resource: net::ERR_FAILED"
+      },
+      {
+        "text": "Failed to load resource: net::ERR_FAILED"
+      },
+      {
+        "text": "Failed to load resource: net::ERR_FAILED"
+      }
+    ],
+    "fusedWarnings": []
+  }
+}

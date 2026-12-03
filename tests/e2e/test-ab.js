@@ -39,15 +39,31 @@ const scrollDelay = delayArg ? parseInt(delayArg.split('=')[1], 10) : 1500;
 
 const saveReport = args.includes('--save-report');
 const isHeadless = args.includes('--headless');
+const useBundledChrome = args.includes('--use-bundled-chrome') || args.includes('--chrome-for-testing');
 const useLocalChrome = args.includes('--use-local-chrome');
+const useEdge = args.includes('--use-edge') || args.includes('--edge');
+
+const LOCAL_EDGE_PATHS = [
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  `${process.env.LOCALAPPDATA || ''}\\Microsoft\\Edge\\Application\\msedge.exe`
+];
 
 const LOCAL_CHROME_PATHS = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-  `${process.env.LOCALAPPDATA || ''}\\Google\\Chrome\\Application\\chrome.exe`
+  `${process.env.LOCALAPPDATA || ''}\\Google\\Chrome\\Application\\chrome.exe`,
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable'
 ];
 
 function getExecutablePath() {
+  if (useEdge) {
+    for (const p of LOCAL_EDGE_PATHS) {
+      if (p && fs.existsSync(p)) return p;
+    }
+  }
   if (useLocalChrome) {
     for (const p of LOCAL_CHROME_PATHS) {
       if (p && fs.existsSync(p)) return p;
@@ -82,7 +98,8 @@ async function runSession({ name, loadExtension }) {
     '--no-sandbox',
     '--disable-setuid-sandbox',
     '--start-maximized',
-    '--enable-precise-memory-info'
+    '--enable-precise-memory-info',
+    '--disable-blink-features=AutomationControlled'
   ];
 
   if (loadExtension) {
@@ -96,6 +113,7 @@ async function runSession({ name, loadExtension }) {
     headless: isHeadless ? 'new' : false,
     defaultViewport: null,
     userDataDir: USER_DATA_DIR,
+    ignoreDefaultArgs: ['--enable-automation'],
     args: launchArgs
   };
 
@@ -110,6 +128,12 @@ async function runSession({ name, loadExtension }) {
   try {
     const pages = await browser.pages();
     const page = pages.length > 0 ? pages[0] : await browser.newPage();
+
+    await page.evaluateOnNewDocument(() => {
+      try {
+        Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+      } catch (e) {}
+    });
 
     console.log('  🌐 開啟 Facebook...');
     await page.goto('https://www.facebook.com', { waitUntil: 'domcontentloaded', timeout: 45000 });

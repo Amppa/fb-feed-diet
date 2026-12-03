@@ -29,19 +29,76 @@
 
   let modalObserver = null;
   let modalGraceTimer = null;
+  let modalSyncRafId = null;
   let exitListenersAttached = false;
+
+  const DIALOG_SELECTOR = 'div[role="dialog"], div[aria-modal="true"]';
+
+  function hasDialogNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    if (typeof node.getAttribute === 'function') {
+      if (node.getAttribute('role') === 'dialog' || node.getAttribute('aria-modal') === 'true') {
+        return true;
+      }
+    }
+    if (typeof node.childElementCount === 'number' && node.childElementCount === 0) {
+      return false;
+    }
+    return typeof node.querySelector === 'function' && Boolean(node.querySelector(DIALOG_SELECTOR));
+  }
+
+  function hasRelevantModalMutation(mutations) {
+    if (!Array.isArray(mutations) || mutations.length === 0) return true;
+    for (let i = 0; i < mutations.length; i++) {
+      const m = mutations[i];
+      if (!m) continue;
+      const added = m.addedNodes;
+      if (added) {
+        for (let j = 0; j < added.length; j++) {
+          if (hasDialogNode(added[j])) return true;
+        }
+      }
+      const removed = m.removedNodes;
+      if (removed) {
+        for (let j = 0; j < removed.length; j++) {
+          if (hasDialogNode(removed[j])) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function cancelModalSync() {
+    if (modalSyncRafId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(modalSyncRafId);
+    }
+    modalSyncRafId = null;
+  }
+
+  function scheduleModalSync() {
+    if (typeof requestAnimationFrame !== 'function') {
+      syncModalState();
+      return;
+    }
+    if (modalSyncRafId !== null) return;
+    modalSyncRafId = requestAnimationFrame(() => {
+      modalSyncRafId = null;
+      syncModalState();
+    });
+  }
 
   function getActiveDialog() {
     if (typeof document === 'undefined') return null;
     if (typeof document.querySelectorAll !== 'function') {
       return typeof document.querySelector === 'function' ? document.querySelector('div[role="dialog"]') : null;
     }
-    const dialogs = document.querySelectorAll('div[role="dialog"], div[aria-modal="true"]');
+    const dialogs = document.querySelectorAll(DIALOG_SELECTOR);
     // Traverse backwards to target the top-most/latest mounted dialog (e.g. Photo Theater)
     for (let i = dialogs.length - 1; i >= 0; i--) {
       const d = dialogs[i];
       if (!d) continue;
       const hasAttr = typeof d.getAttribute === 'function';
+      if (d.hidden === true || (hasAttr && d.getAttribute('aria-hidden') === 'true')) continue;
       const isAriaModal = hasAttr && d.getAttribute('aria-modal') === 'true';
       // Skip background hidden zero-size elements like unmounted notification popups
       const isVisible = isAriaModal ||
@@ -124,6 +181,7 @@
     if (!isMasterOn || currentSettings.perfModalIsolation === false) {
       docEl.classList.remove(CLASS_MODAL_ACTIVE);
       detachExitListeners();
+      cancelModalSync();
       if (modalObserver) {
         modalObserver.disconnect();
         modalObserver = null;
@@ -134,22 +192,15 @@
     }
   }
 
-  function checkDialogPresence() {
-    if (typeof document === 'undefined') return false;
-    // Check for Facebook photo theater or modal dialog
-    return Boolean(getActiveDialog());
-  }
-
   function syncModalState() {
     if (typeof document === 'undefined' || !document.documentElement) return;
-    const hasModal = checkDialogPresence();
-    if (hasModal) {
+    const active = getActiveDialog();
+    if (active) {
       if (modalGraceTimer) {
         clearTimeout(modalGraceTimer);
         modalGraceTimer = null;
       }
-      const active = getActiveDialog();
-      if (active && active.classList && active.classList.contains(CLASS_DIALOG_EXITING)) {
+      if (active.classList && active.classList.contains(CLASS_DIALOG_EXITING)) {
         active.classList.remove(CLASS_DIALOG_EXITING);
       }
       document.documentElement.classList.add(CLASS_MODAL_ACTIVE);
@@ -170,8 +221,9 @@
     if (modalObserver || typeof MutationObserver === 'undefined') return;
 
     try {
-      modalObserver = new MutationObserver(() => {
-        syncModalState();
+      modalObserver = new MutationObserver((mutations) => {
+        if (!hasRelevantModalMutation(mutations)) return;
+        scheduleModalSync();
       });
 
       const target = document.body || document.documentElement;

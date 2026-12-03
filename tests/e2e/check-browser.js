@@ -1,6 +1,7 @@
 'use strict';
 
 const path = require('path');
+const fs = require('fs');
 const puppeteer = require('puppeteer');
 
 /**
@@ -21,22 +22,37 @@ const isHeadless = args.includes('--headless');
 const keepOpen = args.includes('--keep-open') || args.includes('--stay');
 const durationArg = args.find(a => a.startsWith('--duration='));
 const stayDuration = durationArg ? parseInt(durationArg.split('=')[1], 10) * 1000 : 5000;
+const useBundledChrome = args.includes('--use-bundled-chrome') || args.includes('--chrome-for-testing');
 const useLocalChrome = args.includes('--use-local-chrome');
+const useEdge = args.includes('--use-edge') || args.includes('--edge');
+
+const LOCAL_EDGE_PATHS = [
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  `${process.env.LOCALAPPDATA || ''}\\Microsoft\\Edge\\Application\\msedge.exe`
+];
 
 const LOCAL_CHROME_PATHS = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-  `${process.env.LOCALAPPDATA || ''}\\Google\\Chrome\\Application\\chrome.exe`
+  `${process.env.LOCALAPPDATA || ''}\\Google\\Chrome\\Application\\chrome.exe`,
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable'
 ];
 
 function getExecutablePath() {
+  if (useEdge) {
+    for (const p of LOCAL_EDGE_PATHS) {
+      if (p && fs.existsSync(p)) return p;
+    }
+  }
   if (useLocalChrome) {
-    const fs = require('fs');
     for (const p of LOCAL_CHROME_PATHS) {
       if (p && fs.existsSync(p)) return p;
     }
   }
-  return undefined; // Puppeteer 預設使用內建 Chrome for Testing
+  return undefined;
 }
 
 function sleep(ms) {
@@ -53,23 +69,25 @@ async function main() {
   const launchOptions = {
     headless: isHeadless ? 'new' : false,
     defaultViewport: { width: 1280, height: 800 },
+    ignoreDefaultArgs: ['--enable-automation'],
     args: [
       `--disable-extensions-except=${EXTENSION_PATH}`,
       `--load-extension=${EXTENSION_PATH}`,
       '--no-sandbox',
-      '--disable-setuid-sandbox'
+      '--disable-setuid-sandbox',
+      '--disable-blink-features=AutomationControlled'
     ]
   };
 
   const execPath = getExecutablePath();
   if (execPath) {
-    console.log(`使用指定 Chrome: ${execPath}`);
+    console.log(`使用本機 Google Chrome: ${execPath}`);
     launchOptions.executablePath = execPath;
   }
 
   const isDumpio = args.includes('--dumpio');
 
-  console.log('正在啟動 Chrome 瀏覽器視窗...');
+  console.log('正在啟動 Chrome 瀏覽器視窗 (防自動化特徵模式)...');
   let browser;
   try {
     browser = await puppeteer.launch({

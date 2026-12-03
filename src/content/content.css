@@ -270,19 +270,11 @@ html[data-fb-diet-theme="dark"] {
   z-index: -1 !important;
 }
 
-/* Right sidebar sponsored ads: directly hidden without placeholder bar */
-/* Pre-hydration first-frame suppression (SSR markup) */
-:is(div[role="complementary"], aside, [data-pagelet*="RightRail"]) :is(a[attributionsrc],
-  a[target^="rhcad"],
-  a[href*="fbclid="],
-  a[href*="/l.php"]),
-:is(div[role="complementary"], aside, [data-pagelet*="RightRail"]) :is(div, li):has(> :is(a[attributionsrc],
-    a[target^="rhcad"],
-    a[href*="fbclid="],
-    a[href*="/l.php"])),
+/* Right sidebar sponsored ads: pre-hide and :has() rules live exclusively in
+   src/inject/fold.js (#fb-diet-right-rail-style) so they run at document_start,
+   respect the foldAds toggle, and are not duplicated in this permanent stylesheet. */
 .adhidden,
-.fb-diet-side-ad-hidden,
-.CometHomeRightRailUnit:has(.adhidden, .fb-diet-side-ad-hidden) {
+.fb-diet-side-ad-hidden {
   display: none !important;
 }
 
