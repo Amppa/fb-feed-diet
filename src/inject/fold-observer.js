@@ -10,6 +10,19 @@ window.FBDietFoldObserver = (() => {
     return window.FBDietFoldConfig || {};
   }
 
+  const stats = {
+    setupCnt: 0,
+    activeCnt: 0,
+    scanCnt: 0,
+    totalScanMs: 0
+  };
+
+  function nowMs() {
+    return (typeof performance !== 'undefined' && typeof performance.now === 'function')
+      ? performance.now()
+      : Date.now();
+  }
+
   /** Three DOM slots in precedence order. // per STRATEGY.md §1.1 */
   const DOM_SCAN_SLOTS = [
     { slot: 'surface', detectorName: 'FBDietDOMSurface', hitKey: 'isSurface' },
@@ -49,6 +62,9 @@ window.FBDietFoldObserver = (() => {
     // Nothing to watch: no observer, no timers.
     if (!armed.length) return undefined;
 
+    stats.setupCnt += 1;
+    stats.activeCnt += 1;
+
     let observer = null;
     let io = null;
     let scanTimer = null;
@@ -58,7 +74,9 @@ window.FBDietFoldObserver = (() => {
     const reported = {};
 
     const stop = () => {
+      if (finished) return;
       finished = true;
+      stats.activeCnt = Math.max(0, stats.activeCnt - 1);
       if (observer) {
         try { observer.disconnect(); } catch (e) {}
         observer = null;
@@ -85,7 +103,13 @@ window.FBDietFoldObserver = (() => {
       if (MutationObs) {
         try {
           observer = new MutationObs(schedule);
-          observer.observe(el, { childList: true, subtree: true, characterData: true });
+          observer.observe(el, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ['href', 'aria-label', 'aria-labelledby']
+          });
         } catch (e) {}
       }
     };
@@ -129,35 +153,41 @@ window.FBDietFoldObserver = (() => {
       if (!el || el.isConnected === false) return false;
       const childCount = typeof el.childElementCount === 'number' ? el.childElementCount : 2;
       if (childCount <= 1 && !(el.textContent || '').trim()) return false;
-      ensureObserver(el);
-      ensureIntersectionObserver(el);
-      // A vetoed unit can never be a suggestion: skip the sweep, but keep watching —
-      // the surface and sponsorship slots may still answer.
-      if (!vetoYes) {
-        const vetoNow = readVeto(el);
-        if (vetoNow) vetoYes = true;
-      }
-      let filled = false;
-      for (const entry of armed) {
-        if (reported[entry.slot]) continue;
-        if (entry.slot === 'suggested' && vetoYes) continue;
-        const detector = window[entry.detectorName];
-        if (!detector || typeof detector.detect !== 'function') continue;
-        let detected = null;
-        try {
-          detected = detector.detect(el);
-        } catch (e) {
-          detected = null;
+      const startMs = nowMs();
+      stats.scanCnt += 1;
+      try {
+        ensureObserver(el);
+        ensureIntersectionObserver(el);
+        // A vetoed unit can never be a suggestion: skip the sweep, but keep watching —
+        // the surface and sponsorship slots may still answer.
+        if (!vetoYes) {
+          const vetoNow = readVeto(el);
+          if (vetoNow) vetoYes = true;
         }
-        if (detected && detected[entry.hitKey]) {
-          reported[entry.slot] = true;
+        let filled = false;
+        for (const entry of armed) {
+          if (reported[entry.slot]) continue;
+          if (entry.slot === 'suggested' && vetoYes) continue;
+          const detector = window[entry.detectorName];
+          if (!detector || typeof detector.detect !== 'function') continue;
+          let detected = null;
           try {
-            onResult(entry.slot, detected);
-          } catch (e) {}
-          filled = true;
+            detected = detector.detect(el);
+          } catch (e) {
+            detected = null;
+          }
+          if (detected && detected[entry.hitKey]) {
+            reported[entry.slot] = true;
+            try {
+              onResult(entry.slot, detected);
+            } catch (e) {}
+            filled = true;
+          }
         }
+        return filled;
+      } finally {
+        stats.totalScanMs += nowMs() - startMs;
       }
-      return filled;
     };
 
     // Sync first pass; unfilled slots fall through to the ladder.
@@ -183,6 +213,10 @@ window.FBDietFoldObserver = (() => {
   }
 
   return {
-    setupDomObserver
+    setupDomObserver,
+    getStats: () => ({
+      ...stats,
+      totalScanMs: Math.round(stats.totalScanMs * 100) / 100
+    })
   };
 })();

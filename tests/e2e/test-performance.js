@@ -304,6 +304,43 @@ async function main() {
         exists: true
       } : { exists: false };
 
+      const hiddenEls = Array.from(document.querySelectorAll('.fb-diet-fold-hidden'));
+      let stubbedCount = 0;
+      let nonStubbedCount = 0;
+      let hiddenResidueNodes = 0;
+      for (const el of hiddenEls) {
+        if (el.getAttribute('data-phantom-stub') === '1') {
+          stubbedCount += 1;
+        } else {
+          nonStubbedCount += 1;
+        }
+        hiddenResidueNodes += el.querySelectorAll('*').length;
+      }
+      const totalHidden = hiddenEls.length;
+      const stubStats = {
+        totalHidden,
+        stubbedCount,
+        nonStubbedCount,
+        stubRatioPct: totalHidden > 0 ? Math.round((stubbedCount / totalHidden) * 1000) / 10 : 0,
+        hiddenResidueNodes
+      };
+
+      const observerStats = (window.FBDietFoldObserver && typeof window.FBDietFoldObserver.getStats === 'function')
+        ? window.FBDietFoldObserver.getStats()
+        : null;
+
+      const cacheStats = {
+        titleBarCacheSize: (window.FBDietUI && window.FBDietUI.titleBarCache)
+          ? window.FBDietUI.titleBarCache.size
+          : null,
+        snippetCache: (window.FBDietUI && typeof window.FBDietUI.getSnippetCacheStats === 'function')
+          ? window.FBDietUI.getSnippetCacheStats()
+          : null,
+        enrichment: (window.FBDietFoldComponents && typeof window.FBDietFoldComponents.getEnrichmentStats === 'function')
+          ? window.FBDietFoldComponents.getEnrichmentStats()
+          : null
+      };
+
       return {
         domNodes: document.querySelectorAll('*').length,
         usedJsHeap: (window.performance && window.performance.memory) ? window.performance.memory.usedJSHeapSize : null,
@@ -313,7 +350,10 @@ async function main() {
         suggestedBadges: document.querySelectorAll('.fb-diet-badge-suggested').length,
         longTasks: (window.__fbDietPerf && window.__fbDietPerf.longTasks) || [],
         probe: probeReport,
-        bridge: bridgeState
+        bridge: bridgeState,
+        stubStats,
+        observerStats,
+        cacheStats
       };
     });
 
@@ -374,6 +414,29 @@ async function main() {
       console.log(`  - 探針可疑漂移 (Drift Suspected):     ${probe.env?.driftSuspected ? '是 ⚠️' : '否 ✅'}`);
     }
 
+    console.log('\n【4. Stub 覆蓋率、Observer 掃描與快取診斷 (Stub, Observer & Caches)】');
+    if (finalPageData.stubStats) {
+      const s = finalPageData.stubStats;
+      console.log(`  - Phantom Stub 覆蓋率: ${s.stubbedCount}/${s.totalHidden} (${s.stubRatioPct}%)`);
+      console.log(`  - 隱藏容器殘留 DOM 節點: ${s.hiddenResidueNodes} 個 (未 Stub 容器: ${s.nonStubbedCount} 個)`);
+    }
+    if (finalPageData.observerStats) {
+      const o = finalPageData.observerStats;
+      console.log(`  - Observer 統計: 安裝 ${o.setupCnt} 次 | 活躍中 ${o.activeCnt} 個 | 掃描 ${o.scanCnt} 次 (累計 ${o.totalScanMs} ms)`);
+    }
+    if (finalPageData.cacheStats) {
+      const c = finalPageData.cacheStats;
+      const snip = c.snippetCache;
+      const snipTotal = snip ? (snip.hitCnt + snip.missCnt) : 0;
+      const snipRate = snipTotal > 0 ? ((snip.hitCnt / snipTotal) * 100).toFixed(1) + '%' : 'N/A';
+      const enr = c.enrichment;
+      const enrTotal = enr ? (enr.hits + enr.misses) : 0;
+      const enrRate = enrTotal > 0 ? ((enr.hits / enrTotal) * 100).toFixed(1) + '%' : 'N/A';
+      console.log(`  - titleBarCache Size: ${c.titleBarCacheSize !== null ? c.titleBarCacheSize : 'N/A'}`);
+      console.log(`  - snippetCache:       ${snip ? `${snip.size}/${snip.max} | 命中率 ${snipRate} (${snip.hitCnt}/${snipTotal})` : 'N/A'}`);
+      console.log(`  - enrichmentCache:    ${enr ? `命中率 ${enrRate} (${enr.hits}/${enrTotal})` : 'N/A'}`);
+    }
+
     if (sideEffectLogs.reactErrors.length > 0) {
       console.log('\n  ⚠️ 檢測到 React 警告日誌：');
       sideEffectLogs.reactErrors.slice(0, 3).forEach(e => console.log('    • ' + e.text.slice(0, 120)));
@@ -408,6 +471,9 @@ async function main() {
           layoutCount,
           recalcStyleCount
         },
+        stubStats: finalPageData.stubStats,
+        observerStats: finalPageData.observerStats,
+        cacheStats: finalPageData.cacheStats,
         heapProgression,
         longTasks,
         sideEffects: sideEffectLogs

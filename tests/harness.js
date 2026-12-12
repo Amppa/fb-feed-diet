@@ -69,8 +69,38 @@ class Checker {
  * Minimal React replacement: elements are plain objects and useState keeps a per-render
  * cursor so hook order can be asserted.
  */
-function createFakeReact() {
-  const state = { values: [], cursor: 0, refs: [], refCursor: 0 };
+function createFakeReact(opts) {
+  const trackDeps = Boolean(opts && opts.trackDeps);
+  const state = { values: [], cursor: 0, refs: [], refCursor: 0, effects: [], effectCursor: 0 };
+
+  function runEffect(cb, deps) {
+    if (!trackDeps) {
+      try { cb(); } catch (e) {}
+      return;
+    }
+    const index = state.effectCursor;
+    state.effectCursor += 1;
+    const prev = state.effects[index];
+    const depsChanged = !prev ||
+      deps === undefined ||
+      prev.deps === undefined ||
+      deps.length !== prev.deps.length ||
+      deps.some((dep, i) => !Object.is(dep, prev.deps[i]));
+    if (!depsChanged) return;
+    if (prev && typeof prev.cleanup === 'function') {
+      try { prev.cleanup(); } catch (e) {}
+    }
+    let cleanup = null;
+    try {
+      cleanup = cb();
+    } catch (e) {
+      cleanup = null;
+    }
+    state.effects[index] = {
+      deps: Array.isArray(deps) ? deps.slice() : undefined,
+      cleanup: typeof cleanup === 'function' ? cleanup : null
+    };
+  }
 
   const React = {
     Fragment: Symbol.for('react.fragment'),
@@ -102,17 +132,18 @@ function createFakeReact() {
       }
       return state.refs[index];
     },
-    useEffect(cb) {
-      try { cb(); } catch (e) {}
+    useEffect(cb, deps) {
+      runEffect(cb, deps);
     },
-    useLayoutEffect(cb) {
-      try { cb(); } catch (e) {}
+    useLayoutEffect(cb, deps) {
+      runEffect(cb, deps);
     }
   };
 
   React.resetHooks = () => {
     state.cursor = 0;
     state.refCursor = 0;
+    state.effectCursor = 0;
   };
 
   React.setRef = (index, value) => {
@@ -238,11 +269,13 @@ function createObserverDouble(win, kind) {
   function ObserverDouble(callback) {
     this.callback = typeof callback === 'function' ? callback : null;
     this.observed = [];
+    this.options = null;
     this.disconnected = false;
     win.__observers[kind].push(this);
   }
-  ObserverDouble.prototype.observe = function observe(target) {
+  ObserverDouble.prototype.observe = function observe(target, options) {
     this.observed.push(target);
+    this.options = options || null;
   };
   ObserverDouble.prototype.unobserve = function unobserve(target) {
     this.observed = this.observed.filter((item) => item !== target);

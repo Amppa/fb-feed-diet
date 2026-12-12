@@ -424,6 +424,87 @@ function run(c) {
     const forgedHost = adLink('https://evil.com/ads/about/', true);
     c.equals('an ads/about link off facebook does not fold', forgedHost.win.FBDietDOMSponsored.detect(forgedHost.container), null);
   }
+
+  /* --- chained SVG <use> sprites (SvgWml multi-hop) --- */
+  {
+    // Build a world where portal sprites live in document.getElementById only (outside the unit
+    // container, as on live Facebook), so detect() cannot match the leaf <text> directly.
+    const buildSpriteCard = (portalHtml, cardHtml) => {
+      const world = buildWorld({ portal: portalHtml, card: cardHtml });
+      const cardOnly = makeElement('container', {});
+      const parsed = parseHtml(cardHtml);
+      parsed.children.forEach((child) => {
+        cardOnly.children.push(child);
+        cardOnly.childNodes.push(child);
+      });
+      return { detector: world.win.FBDietDOMSponsored, container: cardOnly };
+    };
+
+    const hops = [];
+    for (let i = 1; i <= 10; i += 1) {
+      hops.push('<svg id="SvgWml' + i + '"><use xlink:href="#SvgWml' + (i + 1) + '"></use></svg>');
+    }
+    hops.push('<text id="SvgWml11">贊助</text>');
+    const chained = buildSpriteCard(hops.join(''), '<div><svg><use xlink:href="#SvgWml1"></use></svg></div>');
+    const verdict = chained.detector.detect(chained.container);
+    c.equals('a 10-hop SVG <use> chain resolves via svg_sprite', verdict && verdict.signal, 'svg_sprite');
+    c.equals('…and reads the leaf sponsored label', verdict && verdict.text, '贊助');
+
+    const cyclic = buildSpriteCard(
+      '<svg id="SvgLoopA"><use xlink:href="#SvgLoopB"></use></svg><svg id="SvgLoopB"><use xlink:href="#SvgLoopA"></use></svg>',
+      '<div><svg><use xlink:href="#SvgLoopA"></use></svg></div>'
+    );
+    c.equals('a cyclic <use> chain terminates and returns null', cyclic.detector.detect(cyclic.container), null);
+
+    const nonAd = buildSpriteCard(
+      '<svg id="SvgCta1"><use xlink:href="#SvgCta2"></use></svg><text id="SvgCta2">Learn More</text>',
+      '<div><svg><use xlink:href="#SvgCta1"></use></svg></div>'
+    );
+    c.equals('a non-sponsored chained <use> sprite returns null', nonAd.detector.detect(nonAd.container), null);
+  }
+
+  /* --- byline separator dots on paid-for-by disclosures --- */
+  {
+    const zhPaid = buildWorld({
+      card: '<div role="button" tabindex="0"><span>贊助 · </span><span>出資者：範例有限公司</span></div>'
+    });
+    const zhVerdict = zhPaid.win.FBDietDOMSponsored.detect(zhPaid.container);
+    c.equals('zh-TW paid-for-by disclosure detects as sponsored', zhVerdict && zhVerdict.isSponsored, true);
+    c.equals('…via plain_text signal', zhVerdict && zhVerdict.signal, 'plain_text');
+    c.equals('…with trimmed label text', zhVerdict && zhVerdict.text, '贊助');
+
+    const zhEx = zhPaid.win.FBDietDOMSponsored.explain(zhPaid.container);
+    c.equals('explain reports zh-TW paid-for-by as detected', zhEx.outcome, 'detected');
+    c.equals('…with plain_text reason', zhEx.outcomeReason, 'plain_text');
+    c.equals('…and matchedText', zhEx.matchedText, '贊助');
+
+    const enPaid = buildWorld({
+      card: '<div role="button"><span>Sponsored · </span><span>Paid for by Acme Corp</span></div>'
+    });
+    const enVerdict = enPaid.win.FBDietDOMSponsored.detect(enPaid.container);
+    c.equals('English paid-for-by disclosure detects via plain_text', enVerdict && enVerdict.signal, 'plain_text');
+    c.equals('…with trimmed English label text', enVerdict && enVerdict.text, 'Sponsored');
+
+    const surrounded = buildWorld({ card: '<div><span>· 廣告 ·</span></div>' });
+    const surroundedVerdict = surrounded.win.FBDietDOMSponsored.detect(surrounded.container);
+    c.equals('surrounding dots on label detect via plain_text', surroundedVerdict && surroundedVerdict.signal, 'plain_text');
+    c.equals('…with trimmed text 廣告', surroundedVerdict && surroundedVerdict.text, '廣告');
+
+    const jpDot = buildWorld({ card: '<div><span>広告・</span></div>' });
+    const jpVerdict = jpDot.win.FBDietDOMSponsored.detect(jpDot.container);
+    c.equals('CJK middle dot on label detects via plain_text', jpVerdict && jpVerdict.signal, 'plain_text');
+    c.equals('…with trimmed text 広告', jpVerdict && jpVerdict.text, '広告');
+
+    // False-positive guards: separator trimming must preserve exact-match semantics.
+    for (const [label, html] of [
+      ['pure dot separator', '<div><span> · </span></div>'],
+      ['mid-sentence dot with Ad word', '<div><span>I saw an Ad · yesterday</span></div>'],
+      ['combined single span with disclosure text', '<div><span>贊助 · 出資者：範例有限公司</span></div>']
+    ]) {
+      const guard = buildWorld({ card: html });
+      c.equals('separator guard (' + label + ') returns null', guard.win.FBDietDOMSponsored.detect(guard.container), null);
+    }
+  }
 }
 
 module.exports = { run };

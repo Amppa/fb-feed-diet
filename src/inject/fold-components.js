@@ -83,6 +83,33 @@ window.FBDietFoldComponents = (() => {
     return res;
   }
 
+  /** Pre-capture DOM title metadata into titleBarCache before phantom stubbing unmounts children. */
+  function captureDomTitleCache(el, unitId, isStaticCategory) {
+    if (!el || !unitId || isStaticCategory) return;
+    const ui = getUI();
+    const cache = ui && ui.titleBarCache;
+    if (!cache) return;
+    const existing = cache.get(unitId);
+    if (existing && existing.actorName && existing.snippetText) return;
+    const domMeta = window.FBDietDOMMetadata;
+    if (!domMeta || typeof domMeta.collect !== 'function') return;
+    try {
+      const meta = domMeta.collect(el, false);
+      if (!meta) return;
+      const actorName = (existing && existing.actorName) || meta.actor || '';
+      const snippetText = (existing && existing.snippetText) || meta.snippet || meta.media || '';
+      const groupName = (existing && existing.groupName) || meta.group || '';
+      const adUrl = (existing && existing.adUrl) || meta.adUrl || '';
+      if (!actorName && !snippetText && !groupName && !adUrl) return;
+      cache.set(unitId, { actorName, snippetText, groupName, adUrl });
+      while (cache.size > 300) {
+        const oldest = cache.keys().next();
+        if (oldest.done) break;
+        cache.delete(oldest.value);
+      }
+    } catch (e) {}
+  }
+
   let FBDietContext = null;
   function getFoldContext(React) {
     if (!FBDietContext && React && typeof React.createContext === 'function') {
@@ -149,7 +176,7 @@ window.FBDietFoldComponents = (() => {
 
   function mountProbe(element, props, verdict, relayReads) {
     const probe = getProbe();
-    const mount = probe.mountProbe || probe.addProbe;
+    const mount = probe.mountProbe;
     if (typeof mount === 'function') {
       return mount.call(probe, element, props, verdict, relayReads);
     }
@@ -197,13 +224,14 @@ window.FBDietFoldComponents = (() => {
   /** Folded: bar + 1x1 squashed tree (never unmounted) so IntersectionObserver stays visible. // per docs/architecture.md */
   /** __fbDietHideMode='none' swaps in display:none for memory comparison. */
   /** __fbDietStubMode=true unmounts the squashed subtree until expanded for phantom stub benchmark. */
-  function renderFoldedView(React, FoldContext, bar, rendered, containerRef) {
+  function renderFoldedView(React, FoldContext, bar, rendered, containerRef, options) {
     const hideClass = (typeof window !== 'undefined' && window.__fbDietHideMode === 'none')
       ? 'fb-diet-fold-hidden'
       : 'fb-diet-fold-hidden fb-diet-foldsquash';
     const bridge = typeof window !== 'undefined' ? window.FBDietBridge : null;
     const settings = bridge && typeof bridge.getSettings === 'function' ? bridge.getSettings() : null;
-    const isStubMode = (typeof window !== 'undefined' && (
+    const allowStub = !options || options.allowStub !== false;
+    const isStubMode = allowStub && (typeof window !== 'undefined' && (
       window.__fbDietStubMode === true ||
       window.__fbDietStubMode === 'true' ||
       Boolean(settings && settings.perfMode !== false && settings.perfStubMode !== false)
@@ -241,6 +269,7 @@ window.FBDietFoldComponents = (() => {
     const containerRef = (React && typeof React.useRef === 'function') ? React.useRef(null) : { current: null };
     // Pending store-not-ready flag: boolean ref cleared by relay-ready broadcast.
     const pendingStoreRef = (React && typeof React.useRef === 'function') ? React.useRef(false) : { current: false };
+    const unitIdRef = (React && typeof React.useRef === 'function') ? React.useRef(null) : { current: null };
 
     if (typeof React.useEffect === 'function') {
       React.useEffect(() => {
@@ -281,53 +310,53 @@ window.FBDietFoldComponents = (() => {
       setDomScan(Object.assign({}, domScan, { [slot]: detected }));
     };
 
+    const settingsReady = isSettingsReady();
+    const effectBridge = window.FBDietBridge;
+    const effectSettings = settingsReady && effectBridge && typeof effectBridge.getSettings === 'function'
+      ? effectBridge.getSettings()
+      : null;
+    const effectEnabled = Boolean(effectSettings && effectSettings.enabled !== false);
+    const effectMode = effectEnabled ? resolveDetectionMode(effectSettings) : null;
+
     if (typeof React.useEffect === 'function') {
       React.useEffect(() => {
         // Run after hydration commit (ref mounted); nested units never schedule work.
-        if (!isHydrated || isNested) return;
-        // Pending settings: schedule nothing; the confirmed render re-arms if needed.
-        if (!isSettingsReady()) return;
-        const bridge = window.FBDietBridge;
-        if (bridge && typeof bridge.getSettings === 'function') {
-          const currentSettings = bridge.getSettings();
-          if (!currentSettings || currentSettings.enabled === false) return;
-          // 'dom' owns its engine: one observer re-arms for still-open slots. // per STRATEGY.md §1
-          const mode = resolveDetectionMode(currentSettings);
-          if (mode === 'dom') {
-            // Stage-1 short-circuit: props-decided ad never needs an observer.
-            if (!props.entryCategory && props.payload) {
-              const classify = window.FBDietRelayClassify;
-              if (classify && typeof classify.adVerdictFromProps === 'function') {
-                let propsAd = null;
-                try {
-                  propsAd = classify.adVerdictFromProps(props.payload);
-                } catch (e) {
-                  propsAd = null;
-                }
-                if (propsAd) return;
-              }
+        if (!isHydrated || isNested || !settingsReady || !effectEnabled || effectMode !== 'dom') return;
+        // Stage-1 short-circuit: props-decided ad never needs an observer.
+        if (!props.entryCategory && props.payload) {
+          const classify = window.FBDietRelayClassify;
+          if (classify && typeof classify.adVerdictFromProps === 'function') {
+            let propsAd = null;
+            try {
+              propsAd = classify.adVerdictFromProps(props.payload);
+            } catch (e) {
+              propsAd = null;
             }
-            // A decided sponsorship is likewise unbeatable from this side.
-            if (domScan.sponsored && domScan.sponsored.isSponsored) return;
-            // Declared category is structural; arm sponsored slot alone. // per STRATEGY.md §1.1
-            const entryDeclared = Boolean(props.entryCategory);
-            const skip = {
-              suggested: entryDeclared || Boolean(domScan.suggested && domScan.suggested.isSuggested),
-              sponsored: Boolean(domScan.sponsored && domScan.sponsored.isSponsored),
-              surface: entryDeclared || Boolean(domScan.surface && domScan.surface.isSurface)
-            };
-            if (skip.suggested && skip.sponsored && skip.surface) return;
-            return setupDomObserver(containerRef, {
-              skip,
-              // Decided surface / declared category already proves veto without a walk.
-              vetoYes: entryDeclared || Boolean(domScan.surface && domScan.surface.isSurface),
-              onResult: (slot, detected) => {
-                mergeScan(slot, detected);
-              }
-            });
+            if (propsAd) return;
           }
         }
-      }, [isHydrated, isNested, domScan]);
+        // A decided sponsorship is likewise unbeatable from this side.
+        if (domScan.sponsored && domScan.sponsored.isSponsored) return;
+        // Declared category is structural; arm sponsored slot alone. // per STRATEGY.md §1.1
+        const entryDeclared = Boolean(props.entryCategory);
+        const skip = {
+          suggested: entryDeclared || Boolean(domScan.suggested && domScan.suggested.isSuggested),
+          sponsored: Boolean(domScan.sponsored && domScan.sponsored.isSponsored),
+          surface: entryDeclared || Boolean(domScan.surface && domScan.surface.isSurface)
+        };
+        if (skip.suggested && skip.sponsored && skip.surface) return;
+        return setupDomObserver(containerRef, {
+          skip,
+          // Decided surface / declared category already proves veto without a walk.
+          vetoYes: entryDeclared || Boolean(domScan.surface && domScan.surface.isSurface),
+          onResult: (slot, detected) => {
+            if (slot !== 'surface') {
+              captureDomTitleCache(containerRef.current, unitIdRef.current, false);
+            }
+            mergeScan(slot, detected);
+          }
+        });
+      }, [isHydrated, isNested, settingsReady, effectEnabled, effectMode, domScan]);
     }
 
     if (typeof useSafeLayoutEffect === 'function') {
@@ -381,6 +410,7 @@ window.FBDietFoldComponents = (() => {
 
       const verdictCategory = verdict.category;
       const unitId = verdict.unitId;
+      unitIdRef.current = unitId;
       const store = verdict.store;
       const relayReads = verdict.reads;
 
@@ -437,7 +467,7 @@ window.FBDietFoldComponents = (() => {
 
       const keepBar = settings.alwaysShowFoldBar !== false;
       if (!isFolded && !keepBar) {
-        if (mode === 'dom' && !domScan.suggested) {
+        if (mode === 'dom' && !domScan.sponsored) {
           const wrapped = createEl('div', { ref: containerRef, className: 'fb-diet-full-container', style: { display: 'contents' } }, [rendered]);
           return mountProbe(wrapped || rendered, props, verdict, relayReads);
         }
@@ -489,7 +519,13 @@ window.FBDietFoldComponents = (() => {
       }
 
       // Folded bar + squashed tree, else untouched render.
-      const folded = renderFoldedView(React, FoldContext, bar, rendered, containerRef);
+      const isStaticCategory = defaults && typeof defaults.isStaticCategory === 'function'
+        ? defaults.isStaticCategory(category)
+        : (category === 'reels' || category === 'stories' || category === 'suggestedGroup');
+      const cachedTitle = unitId && ui && ui.titleBarCache ? ui.titleBarCache.get(unitId) : null;
+      const hasCachedTitle = Boolean(cachedTitle && (cachedTitle.actorName || cachedTitle.snippetText));
+      const needsDomTitle = mode === 'dom' && !isStaticCategory && (showTitle || tooltipMode !== 'off') && !hasCachedTitle;
+      const folded = renderFoldedView(React, FoldContext, bar, rendered, containerRef, { allowStub: !needsDomTitle });
       if (!folded) return rendered;
       return mountProbe(folded, props, verdict, relayReads);
     } catch (e) {

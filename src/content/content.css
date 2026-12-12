@@ -208,8 +208,8 @@ html[data-fb-diet-theme="dark"] {
 .fb-diet-title-group {
   display: inline-flex !important;
   align-items: center !important;
-  font-weight: normal !important;
-  color: var(--secondary-text, #65676b) !important;
+  font-weight: 600 !important;
+  color: var(--primary-text, #050505) !important;
   white-space: nowrap !important;
 }
 
@@ -219,8 +219,12 @@ html[data-fb-diet-theme="dark"] {
 }
 
 .fb-diet-title-author {
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   color: var(--primary-text, #050505) !important;
+}
+
+.fb-diet-title-group + .fb-diet-title-author {
+  color: var(--secondary-text, #65676b) !important;
 }
 
 .fb-diet-title-media {
@@ -344,15 +348,17 @@ html[data-fb-diet-theme="dark"] {
 
 /* Probe diagnostics popup (declarative content-script stylesheet) */
 .fb-diet-probe-holder {
-  position: relative;
+  position: relative !important;
+  overflow: visible !important;
 }
 
 .fb-diet-probe-group {
-  position: absolute;
-  top: 4px;
-  left: -26px;
-  display: inline-flex;
-  z-index: 9999;
+  position: absolute !important;
+  top: 4px !important;
+  left: -26px !important;
+  display: inline-flex !important;
+  visibility: visible !important;
+  z-index: 9999 !important;
 }
 
 .fb-diet-probe-btn {
@@ -376,10 +382,10 @@ html[data-fb-diet-theme="dark"] {
 
 /* Fallback for standalone probe button when not wrapped in group */
 .fb-diet-probe-holder>.fb-diet-probe-btn {
-  position: absolute;
-  top: 4px;
-  left: -26px;
-  z-index: 9999;
+  position: absolute !important;
+  top: 4px !important;
+  left: -26px !important;
+  z-index: 9999 !important;
 }
 
 .fb-diet-probe-btn:hover {

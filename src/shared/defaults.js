@@ -110,6 +110,13 @@
     return (GROUP_META[group] && GROUP_META[group].badgeText) || 'Other';
   }
 
+  // Categories rendered as static/tray bars (no DOM snippet scan, no titleBarCache).
+  const STATIC_CATEGORIES = new Set(['reels', 'stories', 'suggestedGroup']);
+
+  function isStaticCategory(category) {
+    return STATIC_CATEGORIES.has(category);
+  }
+
   // Section 3: shared keyword matrices
 
   // Multilingual vocabulary shared by MAIN and ISOLATED consumers.
@@ -264,19 +271,19 @@
     en: {
       stories: 'Stories',
       reels: 'Reels',
-      suggestedGroup: 'Suggested Groups',
+      suggestedGroup: 'Suggested for You',
       collapseBar: 'Collapse'
     },
     'zh-TW': {
       stories: '限時動態（朋友）',
       reels: '連續短片',
-      suggestedGroup: '推薦社團列表',
+      suggestedGroup: '為你推薦',
       collapseBar: '收合'
     },
     es: {
       stories: 'Historias',
       reels: 'Reels',
-      suggestedGroup: 'Grupos sugeridos',
+      suggestedGroup: 'Sugerencias para ti',
       collapseBar: 'Plegar'
     }
   };
@@ -364,7 +371,7 @@
     return { text: '', color: '' };
   }
 
-  const EXTENSION_VERSION = '3.0.5';
+  const EXTENSION_VERSION = '3.0.7';
 
   globalThis.FB_DIET_DEFAULTS = {
     SETTINGS: DEFAULT_SETTINGS,
@@ -394,6 +401,8 @@
     getFeedLabel,
     resolveBadgeText,
     CATEGORY_BADGE_TEXT,
+    STATIC_CATEGORIES,
+    isStaticCategory,
     isFoldScopeAllowed,
     isFacebookUrl,
     ACTION_BADGE_COLORS,

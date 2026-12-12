@@ -23,22 +23,34 @@ window.FBDietDOMMetadata = (() => {
   // used for permalink synthesis can be taken directly; an absent one only disables that path.
   const DEFAULTS = window.FB_DIET_DEFAULTS || globalThis.FB_DIET_DEFAULTS || {};
 
-  const NON_AUTHOR_TEXTS = new Set([
-    '為你推薦', '为你推荐', 'Suggested for you', '推薦貼文', '推荐帖子', 'Suggested post',
-    '推薦你加入', '推荐你加入', 'Popular across Facebook', 'Facebook 熱門內容',
-    '贊助', '赞助', 'sponsored', '廣告', '広告',
-    '連續短片', '短视频', 'reels', '限時動態', '限时动态', 'stories',
-    '追蹤', 'follow', '關注', '加入', 'join',
-    'facebook', 'meta'
-  ]);
+  function buildNonAuthorTextsLower() {
+    const kw = DEFAULTS.KEYWORDS;
+    const sources = kw
+      ? [kw.SUGGESTED_DOM, kw.SPONSORED, kw.REELS, kw.STORIES, kw.FOLLOW_ACTIONS, kw.JOIN_ACTIONS]
+      : [[
+          '為你推薦', 'Suggested for you', '推薦貼文', 'Suggested post',
+          '贊助', 'sponsored', '廣告', '連續短片', 'reels', '限時動態', 'stories',
+          '追蹤', 'follow', '關注', '加入', 'join'
+        ]];
+    const set = new Set(['facebook', 'meta']);
+    for (const list of sources) {
+      if (!Array.isArray(list)) continue;
+      for (const item of list) {
+        if (typeof item === 'string' && item) set.add(item.toLowerCase());
+      }
+    }
+    return set;
+  }
 
-  const UI_KEYWORDS = new Set([
+  const NON_AUTHOR_TEXTS_LOWER = buildNonAuthorTextsLower();
+
+  const UI_KEYWORDS_LOWER = new Set([
     '公開', '朋友', '只限本人', 'Public', 'Friends', 'Only me',
     '讚', '留言', '分享', 'Like', 'Comment', 'Share',
     'Facebook', 'Meta', '傳送門', '查看更多', 'See more', '顯示更多', 'Show more',
     '查看原文', '為此翻譯評分', 'See original', 'Rate this translation',
     '所有留言', '最相關', '最新留言', 'All comments', 'Most relevant', 'Newest'
-  ]);
+  ].map((item) => item.toLowerCase()));
 
   const RELATIVE_TIME_REGEX = /^[\d·\s]+(分鐘|小時|天|秒|週|年|m|h|d|w|y|hr|hrs|min|mins|sec|secs|hour|hours|day|days|week|weeks|year|years)(\s*(前|ago))?(\s*[·•]\s*(已編輯|Edited|Public|公開)?)?[\s·•]*$/i;
   const DOMAIN_REGEX = /^(?:https?:\/\/|www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(com|net|org|io|me|co|cc|app|ly|gl|tv|tw|cn|jp|us|uk|edu|gov|xyz|info|biz|site|online|live|ai|tech|dev|club|store|vip|pro|top|link|page|be)(\/[^\s]*)?$/i;
@@ -101,14 +113,8 @@ window.FBDietDOMMetadata = (() => {
     if (isStandaloneDomainOrUrl(clean)) return true;
     if (isObfuscatedHash(clean)) return true;
     if (clean.includes('.com') || clean.includes('.net') || clean.includes('.org') || clean.includes('.io') || clean.startsWith('http') || clean.startsWith('www.')) return true;
-    if (NON_AUTHOR_TEXTS.has(clean) || UI_KEYWORDS.has(clean)) return true;
     const lower = clean.toLowerCase();
-    for (const kw of NON_AUTHOR_TEXTS) {
-      if (lower === kw.toLowerCase()) return true;
-    }
-    for (const kw of UI_KEYWORDS) {
-      if (lower === kw.toLowerCase()) return true;
-    }
+    if (NON_AUTHOR_TEXTS_LOWER.has(lower) || UI_KEYWORDS_LOWER.has(lower)) return true;
     if (isRelativeTime(clean)) return true;
     return false;
   }
@@ -118,14 +124,8 @@ window.FBDietDOMMetadata = (() => {
     const clean = text.replace(/^[·•\s+]+/, '').trim();
     if (clean.length < 1) return true;
     if (clean.length < 2 && !/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(clean)) return true;
-    if (UI_KEYWORDS.has(clean) || NON_AUTHOR_TEXTS.has(clean)) return true;
     const lower = clean.toLowerCase();
-    for (const kw of UI_KEYWORDS) {
-      if (lower === kw.toLowerCase()) return true;
-    }
-    for (const kw of NON_AUTHOR_TEXTS) {
-      if (lower === kw.toLowerCase()) return true;
-    }
+    if (UI_KEYWORDS_LOWER.has(lower) || NON_AUTHOR_TEXTS_LOWER.has(lower)) return true;
     if (isRelativeTime(clean)) return true;
     if (isStandaloneDomainOrUrl(clean)) return true;
     if (isObfuscatedHash(clean)) return true;
@@ -209,10 +209,10 @@ window.FBDietDOMMetadata = (() => {
     return text.trim();
   }
 
-  function extractAuthorFromDom(container) {
+  function extractAuthorFromDom(container, scan) {
     if (!container || typeof container.querySelectorAll !== 'function') return null;
     try {
-      const groupName = extractGroupFromDom(container);
+      const groupName = scan ? scan.group : extractGroupFromDom(container);
 
       // 1. Group member link: a[href*="/user/"] or a[href*="/groups/"][href*="/user/"]
       const userLinks = container.querySelectorAll('a[href*="/user/"]');
@@ -346,13 +346,14 @@ window.FBDietDOMMetadata = (() => {
     return null;
   }
 
-  function extractMessageFromDom(container, author, group) {
+  function extractMessageFromDom(container, author, group, limits, scan) {
     if (!container || typeof container.querySelector !== 'function') return null;
     try {
       const effectiveAuthor = author !== undefined ? author : extractAuthorFromDom(container);
       const effectiveGroup = group !== undefined ? group : extractGroupFromDom(container);
+      const effectiveLimits = limits || TITLE_BAR_TOOLTIP_LIMITS;
 
-      const titleObj = extractPostTitleFromDom(container, effectiveAuthor, effectiveGroup);
+      const titleObj = scan ? scan.title : extractPostTitleFromDom(container, effectiveAuthor, effectiveGroup);
       const postTitle = titleObj ? titleObj.text : null;
 
       let postBody = null;
@@ -366,9 +367,9 @@ window.FBDietDOMMetadata = (() => {
             const cleanedFirst = cleanPostSnippet(lines[0], effectiveAuthor, effectiveGroup);
             if (postTitle && cleanedFirst === postTitle) {
               // Title repeats the opener: the body starts on the next line.
-              postBody = lines.length > 1 ? cleanPostSnippet(lines.slice(1).join('\n'), effectiveAuthor, effectiveGroup) : null;
+              postBody = lines.length > 1 ? cleanPostSnippet(lines.slice(1).join('\n'), effectiveAuthor, effectiveGroup, effectiveLimits) : null;
             } else {
-              postBody = cleanPostSnippet(lines.join('\n'), effectiveAuthor, effectiveGroup);
+              postBody = cleanPostSnippet(lines.join('\n'), effectiveAuthor, effectiveGroup, effectiveLimits);
             }
             if (postBody) break;
           }
@@ -385,7 +386,7 @@ window.FBDietDOMMetadata = (() => {
           if (isUiOrActionText(text)) continue;
           if (effectiveAuthor && (text === effectiveAuthor || text.includes(effectiveAuthor))) continue;
           if (effectiveGroup && (text === effectiveGroup || text.includes(effectiveGroup))) continue;
-          const cleaned = cleanPostSnippet(text, effectiveAuthor, effectiveGroup);
+          const cleaned = cleanPostSnippet(text, effectiveAuthor, effectiveGroup, effectiveLimits);
           if (!cleaned || isUiOrActionText(cleaned)) continue;
           postBody = cleaned;
           break;
@@ -518,7 +519,7 @@ window.FBDietDOMMetadata = (() => {
     return identity;
   }
 
-  function extractAllUrlsFromDom(container, postId, authorUsername, groupId, author) {
+  function extractAllUrlsFromDom(container, postId, authorUsername, groupId, author, scan) {
     const urls = {
       primary: null,
       raw: null,
@@ -604,7 +605,7 @@ window.FBDietDOMMetadata = (() => {
       }
 
       // 5. Timestamp URL (fallback for permalink)
-      const tsObj = extractTimestampFromDom(container);
+      const tsObj = scan ? scan.timestamp : extractTimestampFromDom(container);
       if (tsObj && tsObj.url) {
         urls.timestamp = tsObj.url;
         if (!urls.domPermalink) {
@@ -700,7 +701,7 @@ window.FBDietDOMMetadata = (() => {
       const unitHeader = container.querySelector ? container.querySelector('header, [data-ad-comet-preview="header"]') : null;
       const quotes = container.querySelectorAll('[role="article"], blockquote, div[class*="quote"]');
       for (const q of quotes) {
-        if (q === container) continue;
+        if (q === container || q === container.raw) continue;
         if (isInsideProbeUi(q) || isInsideCommentSection(q)) continue;
         if (unitHeader && (q === unitHeader || unitHeader.contains(q) || q.contains(unitHeader))) continue;
         const innerAuthor = extractAuthorFromDom(q);
@@ -723,6 +724,18 @@ window.FBDietDOMMetadata = (() => {
    * when there is nothing to read. `relayContext` carries the Relay-supplied ids that
    * permalink synthesis needs — the DOM never supplies an id itself.
    */
+  function createDomScanContext(container) {
+    const queries = new Map();
+    return {
+      raw: container,
+      querySelector: container.querySelector.bind(container),
+      querySelectorAll(selector) {
+        if (!queries.has(selector)) queries.set(selector, typeof container.querySelectorAll === 'function' ? container.querySelectorAll(selector) : []);
+        return queries.get(selector);
+      }
+    };
+  }
+
   function collectDomMetadata(container, isMediaGroup, relayContext) {
     if (!container || typeof container.querySelector !== 'function') return null;
     if (isMediaGroup) {
@@ -739,17 +752,21 @@ window.FBDietDOMMetadata = (() => {
       };
     }
     try {
-      const actor = extractAuthorFromDom(container);
+      container = createDomScanContext(container);
       const group = extractGroupFromDom(container);
+      const scan = { group };
+      const actor = extractAuthorFromDom(container, scan);
       const timestamp = extractTimestampFromDom(container);
+      scan.timestamp = timestamp;
       const context = relayContext || {};
-      const urls = extractAllUrlsFromDom(container, context.postId || null, context.authorUsername || null, context.groupId || null, actor);
+      const urls = extractAllUrlsFromDom(container, context.postId || null, context.authorUsername || null, context.groupId || null, actor, scan);
       const titleObj = extractPostTitleFromDom(container, actor, group);
+      scan.title = titleObj;
       const reshare = extractReshareFromDom(container, actor);
 
       return {
         actor,
-        snippet: extractMessageFromDom(container, actor, group),
+        snippet: extractMessageFromDom(container, actor, group, undefined, scan),
         title: titleObj ? { tag: titleObj.node ? titleObj.node.tagName : 'H2', text: titleObj.text } : null,
         group,
         timestamp,
@@ -769,9 +786,6 @@ window.FBDietDOMMetadata = (() => {
     cleanPostSnippet,
     titleBarSnippetLimits: TITLE_BAR_SNIPPET_LIMITS,
     titleBarTooltipLimits: TITLE_BAR_TOOLTIP_LIMITS,
-    // Compatibility aliases
-    snippetLimits: TITLE_BAR_SNIPPET_LIMITS,
-    tooltipSnippetLimits: TITLE_BAR_TOOLTIP_LIMITS,
     extractAuthorFromDom,
     extractPostTitleFromDom,
     extractMessageFromDom,

@@ -310,6 +310,32 @@ window.FBDietRelayMetadata = (() => {
     };
   }
 
+  /** Reads top-level FeedUnit title without triggering Relay shapeMismatch throws. */
+  function readUnitTitleFromStore(ctx) {
+    const rec = ctx.relayRecord;
+    if (rec && typeof rec === 'object' && typeof rec.getValue !== 'function') {
+      const raw = rec.title;
+      if (typeof raw === 'string') return clean(raw);
+      if (raw && typeof raw === 'object') {
+        if (typeof raw.text === 'string') return clean(raw.text);
+        if (typeof raw.__ref === 'string') {
+          const linked = readPath(ctx.ids, ['^title.text']);
+          return typeof linked === 'string' ? clean(linked) : null;
+        }
+      }
+      return null;
+    }
+    const typename = (ctx.classifyResult && ctx.classifyResult.unitTypename)
+      || readProp(ctx.feedUnit, '__typename')
+      || readProp(ctx.payload, 'unitTypename')
+      || '';
+    if (typeof typename === 'string' && /FeedUnit$/.test(typename)) {
+      const val = readPath(ctx.ids, ['^title.text', 'title']);
+      return typeof val === 'string' ? clean(val) : null;
+    }
+    return null;
+  }
+
   /** Content block: post id, permalink (with the handle-composed fallback), title, message. */
   function collectContent(ctx, username, rawId) {
     const postId = clean(firstNonEmpty([
@@ -355,9 +381,16 @@ window.FBDietRelayMetadata = (() => {
       }
     }
 
+    const unitTitle = firstNonEmpty([
+      readProp(ctx.feedUnit, 'title.text'),
+      typeof readProp(ctx.feedUnit, 'title') === 'string' ? readProp(ctx.feedUnit, 'title') : null,
+      readProp(ctx.primaryRecord, 'title.text'),
+      typeof readProp(ctx.primaryRecord, 'title') === 'string' ? readProp(ctx.primaryRecord, 'title') : null
+    ]);
     let title = clean(firstNonEmpty([
       ctx.readFromRecords('comet_sections.header.story.title.text'),
       ctx.readFromRecords('story_header.title.text'),
+      unitTitle,
       ctx.evidence && ctx.evidence.storyTitle
     ]));
     if (!title && ctx.relay && ctx.ids && ctx.ids.length) {
@@ -371,6 +404,9 @@ window.FBDietRelayMetadata = (() => {
           }
         } catch (e) { }
       }
+    }
+    if (!title && ctx.relay && ctx.ids && ctx.ids.length) {
+      title = readUnitTitleFromStore(ctx);
     }
 
     const rawCreatedTime = clean(firstNonEmpty([
@@ -453,8 +489,16 @@ window.FBDietRelayMetadata = (() => {
         return null;
       }
 
+      let relayRecord = null;
+      if (relay && typeof relay.describe === 'function' && ids && ids.length) {
+        for (const id of ids) {
+          relayRecord = relay.describe(id);
+          if (relayRecord) break;
+        }
+      }
+
       // Every block reads the same candidate set: props/records first, Relay store second.
-      const ctx = { readFromRecords, ids, relay, evidence, feedUnit, payload };
+      const ctx = { readFromRecords, ids, relay, evidence, feedUnit, payload, primaryRecord, relayRecord, classifyResult };
 
       const actorResult = collectActor(ctx);
       const actor = actorResult.actor;
@@ -464,7 +508,6 @@ window.FBDietRelayMetadata = (() => {
       const content = collectContent(ctx, username, rawId);
 
       const recordAttachments = readFromRecords('attachments') || readFromRecords('all_subattachments');
-      const relayRecord = relay && typeof relay.describe === 'function' && ids && ids.length ? relay.describe(ids[0]) : null;
       const media = collectMedia(relayRecord || (recordAttachments ? { attachments: recordAttachments } : null));
 
       let viewer = null;
@@ -485,7 +528,7 @@ window.FBDietRelayMetadata = (() => {
       const hasAnyData = Boolean(
         actor.id || actor.name || actor.url ||
         group.name || group.id ||
-        content.permalink || content.message || content.createdTime ||
+        content.permalink || content.message || content.title || content.createdTime ||
         (media && media.count !== null)
       );
 

@@ -176,12 +176,9 @@ window.FBDietFoldVerdict = (() => {
 
   return {
     shouldShowTitle,
-    resolveShowTitle: shouldShowTitle, // deprecated alias, remove next minor release
     resolveDetectionMode,
-    detectionMode: resolveDetectionMode, // deprecated alias, remove next minor release
     isFoldScopeBlocked,
     resolveVerdict,
-    buildVerdictReport,
-    verdictReport: buildVerdictReport, // deprecated alias, remove next minor release
+    buildVerdictReport
   };
 })();

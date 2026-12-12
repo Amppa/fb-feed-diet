@@ -11,6 +11,8 @@ window.FBDietDOMSponsored = (() => {
 
   // Strip Cf/Mn/Co invisibles + PUA glyphs so concatenated text matches.
   const INVISIBLE_CHARS_RE = /[\p{Cf}\p{Mn}\p{Co}]/gu;
+  // Byline disclosures (e.g. "贊助 · " / "Sponsored · ") attach a dot separator to the label span.
+  const BYLINE_SEP_RE = /^[\s·•・‧]+|[\s·•・‧]+$/g;
   // Honeypot decoys differ by class count; try both directions.
   const HONEYPOT_LEAF_CLASS_COUNT = 10;
   const MIN_SCRAMBLED_LABEL_CHILDREN = 4;
@@ -86,10 +88,10 @@ window.FBDietDOMSponsored = (() => {
   /** Exact match only: "Ad" inside "Brad" must not fold. */
   function matchSponsoredText(text) {
     if (!text) return null;
-    const cleaned = cleanText(text);
-    if (!cleaned || cleaned.length > MAX_TEXT_LEN) return null;
+    const norm = cleanText(text).replace(BYLINE_SEP_RE, '');
+    if (!norm || norm.length > MAX_TEXT_LEN) return null;
     for (const keyword of SPONSORED_TEXTS) {
-      if (cleaned.toLowerCase() === String(keyword).toLowerCase()) return cleaned;
+      if (norm.toLowerCase() === String(keyword).toLowerCase()) return norm;
     }
     return null;
   }
@@ -191,19 +193,51 @@ window.FBDietDOMSponsored = (() => {
     return null;
   }
 
-  /** Symbol text for a <use xlink:href="#id">, or null. */
+  const XLINK_NS = 'http://www.w3.org/1999/xlink';
+  const MAX_SPRITE_HOPS = 20;
+
+  /** Local `#id` reference on a `<use>` element, supporting xlink namespace and bare href. */
+  function useRef(el) {
+    if (!el || typeof el.getAttribute !== 'function') return null;
+    const raw = el.getAttribute('xlink:href') ||
+      (typeof el.getAttributeNS === 'function' ? el.getAttributeNS(XLINK_NS, 'href') : null) ||
+      el.getAttribute('href');
+    return raw && raw.charAt(0) === '#' ? raw.slice(1) : null;
+  }
+
+  /** Symbol text for a `<use xlink:href="#id">`, following chained `<use>` hops up to a bound. */
   function spriteText(el) {
-    const ref = el.getAttribute('xlink:href') || el.getAttribute('href');
-    if (!ref || ref.charAt(0) !== '#') return null;
     const doc = typeof window !== 'undefined' ? window.document : null;
     if (!doc || typeof doc.getElementById !== 'function') return null;
-    let symbol = null;
-    try {
-      symbol = doc.getElementById(ref.slice(1));
-    } catch (e) {
-      symbol = null;
+
+    const visited = new Set();
+    let current = el;
+    for (let hop = 0; hop < MAX_SPRITE_HOPS; hop += 1) {
+      const id = useRef(current);
+      if (!id || visited.has(id)) return null;
+      visited.add(id);
+
+      let target = null;
+      try {
+        target = doc.getElementById(id);
+      } catch (e) {
+        target = null;
+      }
+      if (!target) return null;
+
+      const text = cleanText(target.textContent);
+      if (text) return text;
+
+      if (typeof target.querySelectorAll === 'function') {
+        current = target.querySelectorAll('use')[0] || null;
+      } else if (typeof target.querySelector === 'function') {
+        current = target.querySelector('use');
+      } else {
+        current = null;
+      }
+      if (!current) return null;
     }
-    return symbol ? cleanText(symbol.textContent) : null;
+    return null;
   }
 
   /** One element, one verdict or null, cheapest route first. */

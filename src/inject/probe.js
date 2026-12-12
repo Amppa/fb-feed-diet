@@ -254,10 +254,12 @@ window.FBDietProbe = (() => {
     const unitKey = classifyResult && (classifyResult.unitId || (classifyResult.evidence && classifyResult.evidence.id));
     const cached = unitKey && ui && ui.titleBarCache ? ui.titleBarCache.get(unitKey) : null;
 
-    const isMediaGroup = classifyResult && (classifyResult.category === 'reels' || classifyResult.category === 'stories' || classifyResult.category === 'suggestedGroup');
+    const isStaticCat = Boolean(classifyResult && (typeof defaults.isStaticCategory === 'function'
+      ? defaults.isStaticCategory(classifyResult.category)
+      : (classifyResult.category === 'reels' || classifyResult.category === 'stories' || classifyResult.category === 'suggestedGroup')));
     const domMetadata = window.FBDietDOMMetadata;
     const domLive = container && domMetadata && typeof domMetadata.collect === 'function'
-      ? domMetadata.collect(container, isMediaGroup, relayPostIdHint(feedUnit))
+      ? domMetadata.collect(container, isStaticCat, relayPostIdHint(feedUnit))
       : null;
 
     // `dom`-mode verdict `unitId` is not a record id; never hand it to the store read.
@@ -526,7 +528,39 @@ window.FBDietProbe = (() => {
   /** Unified lifecycle report (schema v6): env → unit → verdict → comet/relay/dom. */
   function buildProbeReport(props, classifyResult, relayReads, container, renderedAt, holder) {
     const ctx = collectProbeContext(props, classifyResult, relayReads, container, renderedAt, holder);
-    const categorySetting = resolveCategorySetting(ctx);
+    ctx.categorySetting = resolveCategorySetting(ctx);
+    ctx.storeRead = readDataEngineForReport(props);
+    ctx.missingModules = missingModuleList();
+    ctx.scope = resolveProbeScope();
+    ctx.moduleHealth = collectModuleHealth();
+    return assembleReport(ctx);
+  }
+
+  function collectModuleHealth() {
+    let moduleHealth = null;
+    try {
+      const comet = window.FBDietComet;
+      if (comet && typeof comet.getModuleHealth === 'function') {
+        const health = comet.getModuleHealth();
+        const fold = window.FBDietFold;
+        const drift = fold && typeof fold.checkModuleDrift === 'function' ? fold.checkModuleDrift() : null;
+        const suspected = Boolean(drift && drift.suspected);
+        moduleHealth = compact({
+          dCalls: health.dCalls,
+          registered: health.registered,
+          seen: health.seen,
+          patched: health.patched,
+          suspected: suspected === true,
+          // `unseen` names print only when drift is suspected.
+          unseen: suspected && health.unseen && health.unseen.length ? health.unseen : null
+        });
+      }
+    } catch (e) {}
+
+    return moduleHealth;
+  }
+
+  function buildRelaySection(ctx) {
     const cr = ctx.classifyResult;
 
     let initialClassify = null;
@@ -545,9 +579,10 @@ window.FBDietProbe = (() => {
     }
 
     // Probe-owned store read, present in every mode (see readDataEngineForReport).
-    const storeRead = readDataEngineForReport(props);
+    const storeRead = ctx.storeRead;
     const storeResult = storeRead && storeRead.result;
     // Render-path read log, absent in DOM-only mode.
+    const relayReads = ctx.relayReads;
     const readsFromRender = Array.isArray(relayReads) && relayReads.length ? relayReads : null;
     const readsFromProbe = storeRead && Array.isArray(storeRead.reads) && storeRead.reads.length ? storeRead.reads : null;
     const effectiveReads = readsFromRender || readsFromProbe;
@@ -582,25 +617,6 @@ window.FBDietProbe = (() => {
       childrenKeys: storeNamedNothing && ctx.childrenKeys && ctx.childrenKeys.length ? ctx.childrenKeys : null
     });
 
-    let moduleHealth = null;
-    try {
-      const comet = window.FBDietComet;
-      if (comet && typeof comet.getModuleHealth === 'function') {
-        const health = comet.getModuleHealth();
-        const fold = window.FBDietFold;
-        const drift = fold && typeof fold.checkModuleDrift === 'function' ? fold.checkModuleDrift() : null;
-        const suspected = Boolean(drift && drift.suspected);
-        moduleHealth = compact({
-          dCalls: health.dCalls,
-          registered: health.registered,
-          seen: health.seen,
-          patched: health.patched,
-          suspected: suspected === true,
-          // `unseen` names print only when drift is suspected.
-          unseen: suspected && health.unseen && health.unseen.length ? health.unseen : null
-        });
-      }
-    } catch (e) {}
 
     // Probe read (`dataEngine`) stays separate from render-path `initialClassify`.
     // Present when they differ; absent when they agree.
@@ -622,7 +638,7 @@ window.FBDietProbe = (() => {
       : (dataEngineBlock || (storeReadFailed ? compact({ scanned: false, outcomeReason: 'no_store_read' }) : null));
 
     // `relay` block folds the store's own numbers in (no `relay.relay`).
-    const relayBlock = compact({
+    return compact({
       renderedAt: ctx.renderIso,
       initialClassify: initialClassify,
       // Diagnostic only; reported when not repeating `initialClassify`.
@@ -638,10 +654,9 @@ window.FBDietProbe = (() => {
       payload: feedUnitInfo,
       signals: ctx.signals && ctx.signals.length ? ctx.signals : null
     });
+  }
 
-    // Interception phase, apart from the store. // per docs/debugging.md
-    const cometBlock = moduleHealth ? { moduleHealth: moduleHealth } : null;
-
+  function buildDomSection(ctx) {
     const domLive = ctx.domLive;
     const cached = ctx.cached;
     const liveUrls = (domLive && domLive.urls) || {};
@@ -673,49 +688,72 @@ window.FBDietProbe = (() => {
       // Detector rationales, separating "never looked" from "looked and declined".
       detectors: Object.keys(detectorBlock).length ? detectorBlock : null
     });
-    const domBlock = compact({
+    return compact({
       urls: Object.keys(urls).length ? urls : null,
       extracted: Object.keys(extracted).length ? extracted : null
     });
+  }
+
+  function buildEnvironmentSection(ctx) {
+    return compact({
+      extVersion: defaults.VERSION || null,
+      dietMode: ctx.activeMode,
+      lang: ctx.pageLang,
+      probed: ctx.nowIso,
+      probeAgeMs: ctx.probeAgeMs,
+      // Absent modules only; empty list reports nothing.
+      modules: ctx.missingModules
+    });
+  }
+
+  function buildUnitSection(ctx) {
+    const cr = ctx.classifyResult;
+    return compact({
+      unitId: ctx.unitKey,
+      postId: ctx.postId,
+      moduleName: ctx.props && ctx.props.moduleName ? ctx.props.moduleName : (cr && cr.moduleName) || null,
+      feedPosition: ctx.feedPosition
+    });
+  }
+
+  function buildVerdictSection(ctx) {
+    const categorySetting = ctx.categorySetting;
+    return compact({
+      category: categorySetting.category,
+      reason: ctx.effectiveReason,
+      settingKey: categorySetting.key,
+      foldMode: categorySetting.foldMode,
+      detectionSource: ctx.detectionSource,
+      // Present only when the mounted UI differs from the verdict.
+      displayNote: ctx.displayNote,
+      displayedTag: ctx.displayedTag,
+      isFolded: ctx.isFolded,
+      // TitleBar preview; absent when no title source exists.
+      titleBar: ctx.titleBar && Object.keys(ctx.titleBar).length ? ctx.titleBar : null,
+      // Fold-scope context (per docs/architecture.md)
+      scope: ctx.scope
+    });
+  }
+
+  function assembleReport(ctx) {
+    const moduleHealth = ctx.moduleHealth;
+    const relayBlock = buildRelaySection(ctx);
+    // Interception phase, apart from the store. // per docs/debugging.md
+    const cometBlock = moduleHealth ? { moduleHealth: moduleHealth } : null;
+
+    const domBlock = buildDomSection(ctx);
 
     const report = {
       schemaVersion: PROBE_SCHEMA_VERSION,
 
       // Part 1: 環境
-      env: compact({
-        extVersion: defaults.VERSION || null,
-        dietMode: ctx.activeMode,
-        lang: ctx.pageLang,
-        probed: ctx.nowIso,
-        probeAgeMs: ctx.probeAgeMs,
-        // Absent modules only; empty list reports nothing.
-        modules: missingModuleList()
-      }),
+      env: buildEnvironmentSection(ctx),
 
       // Part 2: 單元識別
-      unit: compact({
-        unitId: ctx.unitKey,
-        postId: ctx.postId,
-        moduleName: ctx.props && ctx.props.moduleName ? ctx.props.moduleName : (cr && cr.moduleName) || null,
-        feedPosition: ctx.feedPosition
-      }),
+      unit: buildUnitSection(ctx),
 
       // Part 3: 裁決
-      verdict: compact({
-        category: categorySetting.category,
-        reason: ctx.effectiveReason,
-        settingKey: categorySetting.key,
-        foldMode: categorySetting.foldMode,
-        detectionSource: ctx.detectionSource,
-        // Present only when the mounted UI differs from the verdict.
-        displayNote: ctx.displayNote,
-        displayedTag: ctx.displayedTag,
-        isFolded: ctx.isFolded,
-        // TitleBar preview; absent when no title source exists.
-        titleBar: ctx.titleBar && Object.keys(ctx.titleBar).length ? ctx.titleBar : null,
-        // Fold-scope context (per docs/architecture.md)
-        scope: resolveProbeScope()
-      }),
+      verdict: buildVerdictSection(ctx),
 
       // Part 4: 三階段生命週期
       ...(cometBlock ? { comet: cometBlock } : {}),
@@ -835,7 +873,6 @@ window.FBDietProbe = (() => {
     copyProbeReport,
     closeActiveProbePopup,
     showProbePopup,
-    mountProbe,
-    addProbe: mountProbe, // deprecated alias, remove next minor release
+    mountProbe
   };
 })();

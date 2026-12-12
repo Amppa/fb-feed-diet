@@ -63,6 +63,16 @@ window.FBDietUI = (() => {
 
   const snippetCache = new Map();
   const SNIPPET_CACHE_MAX = 200;
+  const snippetCacheStats = { hitCnt: 0, missCnt: 0 };
+
+  function getSnippetCacheStats() {
+    return {
+      size: snippetCache.size,
+      max: SNIPPET_CACHE_MAX,
+      hitCnt: snippetCacheStats.hitCnt,
+      missCnt: snippetCacheStats.missCnt
+    };
+  }
 
   /** The same module owns the snippet-cleaning rules; without it the raw text stands. */
   function cleanPostSnippet(rawText, author, group, limits) {
@@ -70,7 +80,11 @@ window.FBDietUI = (() => {
     const textStr = String(rawText);
     const keyText = textStr.length <= 200 ? textStr : (textStr.length + ':' + textStr.slice(0, 100) + ':' + textStr.slice(-50));
     const cacheKey = keyText + '|' + (author || '') + '|' + (group || '') + '|' + (limits ? '1' : '0');
-    if (snippetCache.has(cacheKey)) return snippetCache.get(cacheKey);
+    if (snippetCache.has(cacheKey)) {
+      snippetCacheStats.hitCnt += 1;
+      return snippetCache.get(cacheKey);
+    }
+    snippetCacheStats.missCnt += 1;
 
     const domMeta = window.FBDietDOMMetadata;
     let res = typeof rawText === 'string' ? rawText : '';
@@ -88,7 +102,7 @@ window.FBDietUI = (() => {
   /** Tooltip cleaning limits (20 lines, 300 chars); undefined keeps bar snippet limits. */
   function titleBarTooltipLimits() {
     const domMeta = window.FBDietDOMMetadata;
-    return (domMeta && (domMeta.titleBarTooltipLimits || domMeta.tooltipSnippetLimits)) || undefined;
+    return (domMeta && domMeta.titleBarTooltipLimits) || undefined;
   }
 
   /**
@@ -142,7 +156,12 @@ window.FBDietUI = (() => {
       const isExpanded = Boolean(props.isExpanded);
       const isMini = Boolean(props.isMini);
       const showTitle = props.showTitle !== undefined ? Boolean(props.showTitle) : true;
-      const isStaticCategory = props.category === 'reels' || props.category === 'stories' || props.category === 'suggestedGroup';
+      const isStaticCategory = typeof DEFAULTS.isStaticCategory === 'function'
+        ? DEFAULTS.isStaticCategory(props.category)
+        : (props.category === 'reels' || props.category === 'stories' || props.category === 'suggestedGroup');
+      const tooltipMode = (DEFAULTS && typeof DEFAULTS.normalizeTooltipMode === 'function')
+        ? DEFAULTS.normalizeTooltipMode(props.tooltipMode)
+        : (props.tooltipMode === 'off' || props.tooltipMode === 'normal' || props.tooltipMode === 'large' ? props.tooltipMode : 'large');
 
       const React = window.FBDietComet ? window.FBDietComet.getReact() : null;
       const barRef = React && typeof React.useRef === 'function' ? React.useRef(null) : { current: null };
@@ -162,7 +181,8 @@ window.FBDietUI = (() => {
 
       if (React && typeof React.useEffect === 'function') {
         React.useEffect(() => {
-          if (!showTitle || isStaticCategory) return;
+          const wantsDomMetadata = showTitle || tooltipMode !== 'off';
+          if (!wantsDomMetadata || isStaticCategory) return;
           // `allowDomScan === false` means Relay-only mode (per docs/architecture.md), which reads
           // the header text from Relay/props only, so it must not attach a subtree scanner or run
           // the DOM suggested detector here. Every other mode mounts a visual engine and may scan.
@@ -272,7 +292,7 @@ window.FBDietUI = (() => {
             timers.forEach((t) => clearTimeout(t));
             clearTimeout(stopTimer);
           };
-        }, [unitId, showTitle, isExpanded, props.allowDomScan]);
+        }, [unitId, showTitle, tooltipMode, isExpanded, props.allowDomScan]);
       }
 
       // Unmount cleanup for the custom portal tooltip: a pending timer or a shown
@@ -295,22 +315,29 @@ window.FBDietUI = (() => {
       let hasTooltip = false;
       let hasBadgeTooltip = false;
 
+      let snippetText = null;
       if (showTitle) {
         // Group name (with max-width: 140px in css)
         if (effectiveGroup && !isStaticCategory) {
+          const groupKids = [
+            createEl('span', { className: 'fb-diet-title-group-name' }, [effectiveGroup])
+          ];
+          if (!effectiveActor) {
+            groupKids.push(':');
+          }
           contentKids.push(
-            createEl('span', { className: 'fb-diet-title-group' }, [
-              '[',
-              createEl('span', { className: 'fb-diet-title-group-name' }, [effectiveGroup]),
-              ']'
-            ])
+            createEl('span', { className: 'fb-diet-title-group' }, groupKids)
           );
         }
 
         // Author string & reshare detection
         let authorText = '';
         if (isStaticCategory) {
-          authorText = getMediaLabel(props.category);
+          const unitTitle = props.category === 'suggestedGroup'
+            && enrichment && enrichment.content && typeof enrichment.content.title === 'string'
+            ? enrichment.content.title.trim()
+            : '';
+          authorText = unitTitle || getMediaLabel(props.category);
         } else if (effectiveActor) {
           authorText = effectiveActor + ':';
         }
@@ -323,7 +350,7 @@ window.FBDietUI = (() => {
         }
 
         // Message snippet / title / media fallback
-        let snippetText = isStaticCategory ? null : (effectiveMsg ? cleanPostSnippet(effectiveMsg, effectiveActor, effectiveGroup) : null);
+        snippetText = isStaticCategory ? null : (effectiveMsg ? cleanPostSnippet(effectiveMsg, effectiveActor, effectiveGroup) : null);
         if (!snippetText && !isStaticCategory) {
           const media = enrichment && enrichment.media;
           if (media && media.hasVideo) {
@@ -357,9 +384,6 @@ window.FBDietUI = (() => {
       // popup at 16px/28px. Folded bars arm hover on the bar; expanded bars arm
       // it on the badge (the left tag) instead — every other combination shows
       // nothing.
-      const tooltipMode = (DEFAULTS && typeof DEFAULTS.normalizeTooltipMode === 'function')
-        ? DEFAULTS.normalizeTooltipMode(props.tooltipMode)
-        : (props.tooltipMode === 'off' || props.tooltipMode === 'normal' || props.tooltipMode === 'large' ? props.tooltipMode : 'large');
       const useCustomTooltip = tooltipMode !== 'off' && !isExpanded && hasTooltip;
       const useBadgeTooltip = tooltipMode !== 'off' && isExpanded && hasBadgeTooltip;
       const tooltipFontPx = (DEFAULTS && typeof DEFAULTS.tooltipFontSizePx === 'function')
@@ -501,6 +525,7 @@ window.FBDietUI = (() => {
     groupOf,
     createEl,
     titleBarCache,
+    getSnippetCacheStats,
     TitleBar,
     resolveBadgeText,
     getMediaLabel,

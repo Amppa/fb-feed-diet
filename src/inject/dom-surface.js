@@ -51,9 +51,63 @@ window.FBDietDOMSurface = (() => {
     return true;
   }
 
+  /** True when `el` is on the unit's own surface (outside own UI and nested content). */
+  function isOwnSurface(el, container) {
+    return !isInsideOwnUi(el, container) && isTraySurfaceMarker(el, container);
+  }
+
+  // Story/Post archetype markers: a unit with a post message or post-level engagement bar
+  // (like/comment/share) is a Post, never a horizontal collection tray.
+  const POST_ARCHETYPE_SELECTOR = [
+    '[data-ad-rendering-role="story_message"]',
+    '[data-ad-rendering-role="like_button"]',
+    '[data-ad-rendering-role="comment_button"]',
+    '[data-ad-rendering-role="share_button"]',
+    '[data-ad-preview="message"]',
+    '[data-ad-comet-preview="message"]'
+  ].join(', ');
+
+  /** True when the container carries own-surface Story/Post chrome (never a tray unit). */
+  function isStoryPostUnit(container) {
+    if (!container || typeof container.querySelectorAll !== 'function') return false;
+    try {
+      const nodes = container.querySelectorAll(POST_ARCHETYPE_SELECTOR);
+      for (let i = 0; i < nodes.length; i += 1) {
+        if (isOwnSurface(nodes[i], container)) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  /** True when `el` is nested inside an anchor link (e.g. a single-reel player overlay). */
+  function isInsideLink(el, container) {
+    let cur = el && el.parentElement;
+    while (cur && cur !== container) {
+      if (String(cur.tagName || '').toUpperCase() === 'A') return true;
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
+  /** First populated own-surface hscroll tile, skipping empty placeholders and link overlays. */
+  function findHscrollTile(container) {
+    const nodes = container.querySelectorAll('[data-type="hscroll-child"]');
+    for (let i = 0; i < nodes.length; i += 1) {
+      const el = nodes[i];
+      if (!isOwnSurface(el, container)) continue;
+      if (isInsideLink(el, container)) continue;
+      const hasChildren = Boolean(el.children && el.children.length > 0);
+      const hasText = Boolean((el.textContent || '').trim());
+      if (!hasChildren && !hasText) continue;
+      return el;
+    }
+    return null;
+  }
+
   /** Tray shape (structure beats text). Ring=1 link, tray=row; threshold 3. // per STRATEGY.md §3.2 */
   function isHorizontalTray(container) {
-    const structural = findStructuralTray(container);
+    if (isStoryPostUnit(container)) return null;
+    const structural = findStructuralTray(container, true);
     if (structural) return structural.kind;
     try {
       const hrefs = distinctSurfaceHrefs(container, STORIES_LINK_SELECTOR);
@@ -74,17 +128,18 @@ window.FBDietDOMSurface = (() => {
   }
 
   /** Structural tray marker on the unit's own surface, or null. */
-  function findStructuralTray(container) {
+  function findStructuralTray(container, skipPostCheck) {
+    if (!skipPostCheck && isStoryPostUnit(container)) return null;
     try {
-      const hscroll = container.querySelector('[data-type="hscroll-child"]');
-      if (hscroll && isTraySurfaceMarker(hscroll, container)) {
+      const hscroll = findHscrollTile(container);
+      if (hscroll) {
         return { el: hscroll, kind: 'hscroll_child', groupLinks: 0 };
       }
       // The region is held to the same "own surface" test as the marker, for the same reason: a post
       // quoting a story, or a comment under a story region, contains these at depth and is still
       // just a post.
       const region = container.querySelector('[role="region"]');
-      if (region && isTraySurfaceMarker(region, container)) {
+      if (region && isOwnSurface(region, container)) {
         const label = (region.getAttribute('aria-label') || '').toLowerCase();
         if (CONTENT_SURFACE_WORDS.some((word) => label.indexOf(word) !== -1)) {
           return { el: region, kind: 'tray_region', groupLinks: 0 };
@@ -92,6 +147,9 @@ window.FBDietDOMSurface = (() => {
       }
       const groupLinks = countGroupCarouselLinks(container);
       if (groupLinks >= MIN_GROUP_TRAY_LINKS) return { el: container, kind: 'groups_carousel', groupLinks };
+      if (groupLinks >= MIN_STRUCTURAL_GROUP_TRAY_LINKS && (hasGroupListStructure(container) || hasCarouselArrowControls(container))) {
+        return { el: container, kind: 'groups_carousel', groupLinks };
+      }
       return null;
     } catch (e) {
       return null;
@@ -105,10 +163,9 @@ window.FBDietDOMSurface = (() => {
       const nodes = container.querySelectorAll(selector);
       for (let i = 0; i < nodes.length; i += 1) {
         const el = nodes[i];
-        if (isInsideOwnUi(el, container)) continue;
         // The own-surface guard, same as everywhere else in this module: links inside a message
         // body or a quoted post are content the unit displays, not the unit's own shape.
-        if (!isTraySurfaceMarker(el, container)) continue;
+        if (!isOwnSurface(el, container)) continue;
         const href = el.getAttribute('href') || '';
         if (href) hrefs.add(href);
       }
@@ -118,15 +175,64 @@ window.FBDietDOMSurface = (() => {
     return hrefs;
   }
 
-  /** Group carousel: distinct profile count on own surface. */
+  /** Group carousel: distinct group IDs on own surface. */
   function countGroupCarouselLinks(container) {
-    // The threshold is spent on cards only — see `NON_PROFILE_GROUP_ROUTES` for the chrome links
-    // this excludes and why counting them would let a weak unit clear it.
-    let count = 0;
+    // The threshold is spent on cards only — see `NON_PROFILE_GROUP_IDS` for the chrome
+    // routes excluded, and `extractGroupProfileId` strips tracking queries and post/user subpaths.
+    const groupIds = new Set();
     distinctSurfaceHrefs(container, GROUP_PROFILE_LINK_SELECTOR).forEach((href) => {
-      if (isGroupProfileHref(href)) count += 1;
+      const id = extractGroupProfileId(href);
+      if (id) groupIds.add(id);
     });
-    return count;
+    return groupIds.size;
+  }
+
+  /** Structural group carousel check: a ul>li card list holding >=2 distinct group IDs. */
+  function hasGroupListStructure(container) {
+    try {
+      const lists = container.querySelectorAll('ul');
+      for (let i = 0; i < lists.length; i += 1) {
+        const ul = lists[i];
+        if (!isOwnSurface(ul, container)) continue;
+        const items = ul.querySelectorAll('li');
+        const listGroupIds = new Set();
+        let itemCnt = 0;
+        for (let j = 0; j < items.length; j += 1) {
+          const li = items[j];
+          if (!isOwnSurface(li, container)) continue;
+          const links = li.querySelectorAll(GROUP_PROFILE_LINK_SELECTOR);
+          let hasGroupLink = false;
+          for (let k = 0; k < links.length; k += 1) {
+            const link = links[k];
+            if (!isOwnSurface(link, container)) continue;
+            const id = extractGroupProfileId(link.getAttribute && link.getAttribute('href'));
+            if (id) {
+              listGroupIds.add(id);
+              hasGroupLink = true;
+            }
+          }
+          if (hasGroupLink) itemCnt += 1;
+        }
+        if (itemCnt >= MIN_STRUCTURAL_GROUP_TRAY_LINKS && listGroupIds.size >= MIN_STRUCTURAL_GROUP_TRAY_LINKS) {
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  /** Structural carousel check: left/right arrow navigation buttons on own surface. */
+  function hasCarouselArrowControls(container) {
+    try {
+      const controls = container.querySelectorAll('[role="button"], button');
+      for (let i = 0; i < controls.length; i += 1) {
+        const btn = controls[i];
+        if (!isOwnSurface(btn, container)) continue;
+        const aria = (btn.getAttribute && btn.getAttribute('aria-label')) || '';
+        if (CAROUSEL_ARROW_RE.test(aria)) return true;
+      }
+    } catch (e) {}
+    return false;
   }
 
   function isInsideNestedReshare(el, root) {
@@ -152,17 +258,21 @@ window.FBDietDOMSurface = (() => {
   const STORIES_LINK_SELECTOR = 'a[href*="/stories/"]';
   const GROUP_PROFILE_LINK_SELECTOR = 'a[href*="/groups/"]';
   const MIN_GROUP_TRAY_LINKS = 3;
+  const MIN_STRUCTURAL_GROUP_TRAY_LINKS = 2;
   const MIN_STORY_TRAY_LINKS = 3;
-  // Chrome links are not group cards; threshold spent on cards only.
-  const NON_PROFILE_GROUP_ROUTES = ['/groups/discover', '/groups/?category=create'];
+  const CAROUSEL_ARROW_RE = /(向左箭頭|向右箭頭|left arrow|right arrow|previous|next|scroll left|scroll right)/i;
+  // Chrome routes under /groups/ are not group cards; threshold spent on cards only.
+  const NON_PROFILE_GROUP_IDS = new Set(['discover', 'feed', 'joins', 'create']);
 
-  function isGroupProfileHref(href) {
-    const value = String(href || '');
-    if (!value) return false;
-    for (let i = 0; i < NON_PROFILE_GROUP_ROUTES.length; i += 1) {
-      if (value.indexOf(NON_PROFILE_GROUP_ROUTES[i]) !== -1) return false;
-    }
-    return true;
+  function extractGroupProfileId(href) {
+    const value = String(href || '').trim();
+    if (!value) return null;
+    const path = value.replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/)[0];
+    const match = path.match(/^\/groups\/([^/]+)\/?$/i);
+    if (!match) return null;
+    const id = match[1].toLowerCase();
+    if (NON_PROFILE_GROUP_IDS.has(id)) return null;
+    return id;
   }
 
   const LABEL_SELECTOR = 'h2, h3, h4, h5, [role="heading"], div[role="button"], button, a[role="link"], span[role="button"]';
@@ -203,8 +313,7 @@ window.FBDietDOMSurface = (() => {
     const nodes = container.querySelectorAll(selector);
     for (let i = 0; i < nodes.length; i += 1) {
       const el = nodes[i];
-      if (isInsideOwnUi(el, container)) continue;
-      if (!isTraySurfaceMarker(el, container)) continue;
+      if (!isOwnSurface(el, container)) continue;
       out.count += 1;
       const href = (el.getAttribute && el.getAttribute('href')) || '';
       if (href && seenHrefs.indexOf(href) === -1) {
@@ -221,10 +330,7 @@ window.FBDietDOMSurface = (() => {
     const nodes = container.querySelectorAll(LABEL_SELECTOR);
     for (let i = 0; i < nodes.length; i += 1) {
       const el = nodes[i];
-      if (isInsideOwnUi(el, container)) continue;
-      if (!isTraySurfaceMarker(el, container)) continue;
-      // Quoted-post pill is not the unit's own header. // per STRATEGY.md §4
-      if (isInsideNestedReshare(el, container)) continue;
+      if (!isOwnSurface(el, container)) continue;
       const text = (el.textContent || '').trim();
       const aria = ((el.getAttribute && el.getAttribute('aria-label')) || '').trim();
       if (!out.reels && (isReelsSurfaceLabel(text) || isReelsSurfaceLabel(aria))) out.reels = aria || text;
@@ -238,8 +344,7 @@ window.FBDietDOMSurface = (() => {
   /** Tray region's own accessible name. */
   function readTrayRegionName(container) {
     const region = container.querySelector('[role="region"]');
-    if (!region || isInsideOwnUi(region, container)) return '';
-    if (!isTraySurfaceMarker(region, container)) return '';
+    if (!region || !isOwnSurface(region, container)) return '';
     return (region.getAttribute('aria-label') || '').trim();
   }
 
@@ -428,6 +533,7 @@ window.FBDietDOMSurface = (() => {
     isStoriesSurfaceLabel,
     isContentSurfaceLabel,
     isTraySurfaceMarker,
+    isStoryPostUnit,
     isHorizontalTray,
     trayVetoFor,
     isInsideNestedReshare,

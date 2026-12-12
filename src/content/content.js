@@ -28,8 +28,7 @@
   const LOG_KEY = 'fbDietLog';
   const MAX_PERSISTED_LOGS = 300;
   const LOG_FLUSH_DELAY_MS = 10000;
-  let logBuffer = [];
-  let logFlushTimer = null;
+  const diagnosticLog = createDiagnosticLog();
 
   // Buffer for throttled stats updates (transferred every 3 seconds)
   let countBuffer = Object.assign({}, DEFAULT_COUNTS);
@@ -75,21 +74,21 @@
    * reloaded while this tab stayed open). Keeps the orphaned script completely silent
    * instead of throwing "Cannot read properties of undefined (reading 'local')" every 3s.
    */
+  let themeObserver = null;
+  let themeMediaQuery = null;
+
   function shutdown() {
     if (isShutDown) return;
     isShutDown = true;
+    themeObserver?.disconnect();
+    themeMediaQuery?.removeEventListener?.('change', detectAndSyncFbTheme);
 
     if (flushTimer) {
       clearTimeout(flushTimer);
       flushTimer = null;
     }
 
-    // Pending diagnostic entries can no longer be written anywhere, drop them silently.
-    if (logFlushTimer) {
-      clearTimeout(logFlushTimer);
-      logFlushTimer = null;
-    }
-    logBuffer = [];
+    diagnosticLog.clear();
 
     // Pending stats can no longer be written anywhere, drop them silently.
     countBuffer = createEmptyCounts();
@@ -179,7 +178,7 @@
     mainReports.push({ type, at: Date.now(), ...payload });
     while (mainReports.length > MAX_MAIN_REPORTS) mainReports.shift();
 
-    pushPersistedLog(type, payload);
+    diagnosticLog.push(type, payload);
 
     if (mainReports.length <= MAX_MAIN_REPORT_LOGS && isDebugUrl()) {
       if (type === 'regular' && payload.reason === 'no-match' && payload.unitTypename === 'Story') {
@@ -203,7 +202,7 @@
    * post-mortem analysis only: never enters mainReports, never touches the counters.
    */
   function storeDiagnostic(payload) {
-    pushPersistedLog('diag' + (payload.kind ? '-' + payload.kind : ''), {
+    diagnosticLog.push('diag' + (payload.kind ? '-' + payload.kind : ''), {
       moduleName: payload.moduleName || null,
       reason: payload.reason || null,
       detail: payload.detail !== undefined ? payload.detail : null
@@ -215,66 +214,83 @@
    * shortened: the raw base64 blob is unreadable in a log table and bloats storage.
    * `detail` is the free-form context of MAIN-world 'diag' events (stack, call shape).
    */
-  function toLogEntry(type, payload) {
-    return {
-      at: Date.now(),
-      type,
-      category: payload.category || null,
-      reason: payload.reason || null,
-      unitTypename: payload.unitTypename || null,
-      unitId: shortUnitId(payload.unitId) || null,
-      moduleName: payload.moduleName || null,
-      evidence: payload.evidence || null,
-      detail: payload.detail !== undefined ? payload.detail : null,
-      page: window.location && window.location.pathname ? window.location.pathname : null
-    };
-  }
-
-  function pushPersistedLog(type, payload) {
-    if (isShutDown) return;
-    logBuffer.push(toLogEntry(type, payload));
-    if (logBuffer.length > MAX_PERSISTED_LOGS) logBuffer.splice(0, logBuffer.length - MAX_PERSISTED_LOGS);
-    scheduleLogFlush();
-  }
-
-  function scheduleLogFlush() {
-    if (logFlushTimer || isShutDown) return;
-    if (!isExtensionValid()) return;
-    logFlushTimer = setTimeout(flushPersistedLog, LOG_FLUSH_DELAY_MS);
-  }
-
-  /** Read-merge-write so concurrent tabs converge on one capped ring buffer. */
-  async function flushPersistedLog() {
-    logFlushTimer = null;
-    if (isShutDown || logBuffer.length === 0) return;
-    if (!isExtensionValid()) {
-      shutdown();
-      return;
+  function createDiagnosticLog() {
+    let logBuffer = [];
+    let logFlushTimer = null;
+    function toLogEntry(type, payload) {
+      return {
+        at: Date.now(),
+        type,
+        category: payload.category || null,
+        reason: payload.reason || null,
+        unitTypename: payload.unitTypename || null,
+        unitId: shortUnitId(payload.unitId) || null,
+        moduleName: payload.moduleName || null,
+        evidence: payload.evidence || null,
+        detail: payload.detail !== undefined ? payload.detail : null,
+        page: window.location && window.location.pathname ? window.location.pathname : null
+      };
     }
 
-    const pending = logBuffer.splice(0, logBuffer.length);
-    const data = await safeStorageGet(LOG_KEY);
-    if (!data || isShutDown) return;
+    function pushPersistedLog(type, payload) {
+      if (isShutDown) return;
+      logBuffer.push(toLogEntry(type, payload));
+      if (logBuffer.length > MAX_PERSISTED_LOGS) logBuffer.splice(0, logBuffer.length - MAX_PERSISTED_LOGS);
+      scheduleLogFlush();
+    }
 
-    const existing = Array.isArray(data[LOG_KEY]) ? data[LOG_KEY] : [];
-    const merged = existing.concat(pending);
-    if (merged.length > MAX_PERSISTED_LOGS) merged.splice(0, merged.length - MAX_PERSISTED_LOGS);
+    function scheduleLogFlush() {
+      if (logFlushTimer || isShutDown) return;
+      if (!isExtensionValid()) return;
+      logFlushTimer = setTimeout(flushPersistedLog, LOG_FLUSH_DELAY_MS);
+    }
 
-    await safeStorageSet({ [LOG_KEY]: merged });
-  }
+    /** Read-merge-write so concurrent tabs converge on one capped ring buffer. */
+    async function flushPersistedLog() {
+      logFlushTimer = null;
+      if (isShutDown || logBuffer.length === 0) return;
+      if (!isExtensionValid()) {
+        shutdown();
+        return;
+      }
 
-  function flushPendingLogNow() {
-    if (isShutDown || logBuffer.length === 0) return;
-    if (logFlushTimer) {
-      clearTimeout(logFlushTimer);
+      const pending = logBuffer.splice(0, logBuffer.length);
+      const data = await safeStorageGet(LOG_KEY);
+      if (!data || isShutDown) return;
+
+      const existing = Array.isArray(data[LOG_KEY]) ? data[LOG_KEY] : [];
+      const merged = existing.concat(pending);
+      if (merged.length > MAX_PERSISTED_LOGS) merged.splice(0, merged.length - MAX_PERSISTED_LOGS);
+
+      await safeStorageSet({ [LOG_KEY]: merged });
+    }
+
+    function flushPendingLogNow() {
+      if (isShutDown || logBuffer.length === 0) return;
+      if (logFlushTimer) {
+        clearTimeout(logFlushTimer);
+        logFlushTimer = null;
+      }
+      flushPersistedLog();
+    }
+
+    function clear() {
+      logBuffer = [];
+      if (logFlushTimer) clearTimeout(logFlushTimer);
       logFlushTimer = null;
     }
-    flushPersistedLog();
+
+    return {
+      push: pushPersistedLog,
+      flush: flushPendingLogNow,
+      clear,
+      get pending() { return logBuffer.length; }
+    };
   }
 
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') flushPendingLogNow();
+      if (document.visibilityState === 'hidden') diagnosticLog.flush();
     });
   }
 
@@ -369,7 +385,7 @@
   // Observe Facebook theme changes dynamically (e.g. user toggles dark mode switch in FB menu)
   if (typeof document !== 'undefined' && document.documentElement && typeof MutationObserver !== 'undefined') {
     try {
-      const themeObserver = new MutationObserver(() => {
+      themeObserver = new MutationObserver(() => {
         detectAndSyncFbTheme();
       });
       themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -378,9 +394,8 @@
 
   if (typeof window !== 'undefined' && window.matchMedia) {
     try {
-      window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
-        detectAndSyncFbTheme();
-      });
+      themeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      themeMediaQuery.addEventListener?.('change', detectAndSyncFbTheme);
     } catch (e) {}
   }
 
@@ -437,7 +452,7 @@
     handshakeDone,
     settings: { ...currentSettings },
     reports: mainReports.slice(-25),
-    pendingLogEntries: logBuffer.length
+    pendingLogEntries: diagnosticLog.pending
   });
   window.__fbDietReports = () => mainReports.slice();
 
@@ -451,11 +466,7 @@
     return entries;
   };
   window.__fbDietClearLog = async () => {
-    logBuffer = [];
-    if (logFlushTimer) {
-      clearTimeout(logFlushTimer);
-      logFlushTimer = null;
-    }
+    diagnosticLog.clear();
     return safeStorageSet({ [LOG_KEY]: [] });
   };
 

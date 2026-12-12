@@ -35,7 +35,11 @@ window.FBDietBridge = (() => {
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
-            return Object.assign({}, DEFAULT_SETTINGS, parsed);
+            const cached = Object.assign({}, DEFAULT_SETTINGS);
+            for (const key of Object.keys(DEFAULT_SETTINGS)) {
+              if (Object.prototype.hasOwnProperty.call(parsed, key)) cached[key] = parsed[key];
+            }
+            return cached;
           }
         }
       }
@@ -158,6 +162,7 @@ window.FBDietBridge = (() => {
     const merged = Object.assign({}, settings);
     let changed = false;
     for (const key of Object.keys(next)) {
+      if (!Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, key)) continue;
       if (merged[key] !== next[key]) {
         merged[key] = next[key];
         changed = true;

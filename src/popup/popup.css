@@ -163,6 +163,11 @@ body {
   color: var(--text-on-accent);
 }
 
+.settings-btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--active-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
 /* Stacked buttons keep a gap regardless of order. */
 .settings-btn + .settings-btn {
   margin-top: var(--space-row);

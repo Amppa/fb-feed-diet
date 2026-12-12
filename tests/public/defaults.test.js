@@ -173,6 +173,17 @@ function run(checker) {
 
   /* --- resolveBadgeText helper --- */
   checker.ok('resolveBadgeText exists', typeof defaults.resolveBadgeText === 'function');
+
+  /* --- isStaticCategory helper --- */
+  checker.ok('isStaticCategory exists', typeof defaults.isStaticCategory === 'function');
+  checker.equals('isStaticCategory(reels) is true', defaults.isStaticCategory('reels'), true);
+  checker.equals('isStaticCategory(stories) is true', defaults.isStaticCategory('stories'), true);
+  checker.equals('isStaticCategory(suggestedGroup) is true', defaults.isStaticCategory('suggestedGroup'), true);
+  checker.equals('isStaticCategory(regular) is false', defaults.isStaticCategory('regular'), false);
+  checker.equals('isStaticCategory(sponsored) is false', defaults.isStaticCategory('sponsored'), false);
+  checker.equals('isStaticCategory(suggested) is false', defaults.isStaticCategory('suggested'), false);
+  checker.equals('isStaticCategory(null) is false', defaults.isStaticCategory(null), false);
+  checker.equals('isStaticCategory(undefined) is false', defaults.isStaticCategory(undefined), false);
   checker.equals('resolveBadgeText for reels is Reels', defaults.resolveBadgeText('reels'), 'Reels');
   checker.equals('resolveBadgeText for stories is Stories', defaults.resolveBadgeText('stories'), 'Stories');
   checker.equals('resolveBadgeText for sponsored is Ads', defaults.resolveBadgeText('sponsored'), 'Ads');
@@ -275,9 +286,9 @@ function run(checker) {
   checker.equals('reels label in en', defaults.getFeedLabel('reels', 'en'), 'Reels');
   checker.equals('reels label in zh-TW', defaults.getFeedLabel('reels', 'zh-TW'), '連續短片');
   checker.equals('reels label in es', defaults.getFeedLabel('reels', 'es'), 'Reels');
-  checker.equals('suggestedGroup label in en', defaults.getFeedLabel('suggestedGroup', 'en'), 'Suggested Groups');
-  checker.equals('suggestedGroup label in zh-TW', defaults.getFeedLabel('suggestedGroup', 'zh-TW'), '推薦社團列表');
-  checker.equals('suggestedGroup label in es', defaults.getFeedLabel('suggestedGroup', 'es'), 'Grupos sugeridos');
+  checker.equals('suggestedGroup label in en', defaults.getFeedLabel('suggestedGroup', 'en'), 'Suggested for You');
+  checker.equals('suggestedGroup label in zh-TW', defaults.getFeedLabel('suggestedGroup', 'zh-TW'), '為你推薦');
+  checker.equals('suggestedGroup label in es', defaults.getFeedLabel('suggestedGroup', 'es'), 'Sugerencias para ti');
   checker.equals('collapse tooltip in en', defaults.getFeedLabel('collapseBar', 'en'), 'Collapse');
   checker.equals('collapse tooltip in zh-TW', defaults.getFeedLabel('collapseBar', 'zh-TW'), '收合');
   checker.equals('collapse tooltip in es', defaults.getFeedLabel('collapseBar', 'es'), 'Plegar');

@@ -293,6 +293,11 @@
   border-radius: 50%;
 }
 
+.switch input:focus-visible + .slider {
+  outline: var(--focus-ring-width) solid var(--active-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
 input:checked + .slider {
   background: var(--active-color);
 }
