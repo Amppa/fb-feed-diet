@@ -90,6 +90,7 @@ function testRelayThroughput(isOptimized) {
 function testEnrichmentCollection(isOptimized) {
   const win = createWindow();
   win.FB_DIET_DEFAULTS = loadDefaults();
+  loadInject(win, 'comet-diagnostics.js');
   loadInject(win, 'comet.js');
   loadInject(win, 'relay-metadata.js');
   loadInject(win, 'fold-verdict.js');

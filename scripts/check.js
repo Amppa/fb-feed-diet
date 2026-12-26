@@ -13,6 +13,7 @@ const MANIFEST_PATH = path.join(ROOT_DIR, 'manifest.json');
 const REQUIRED_ORDER = {
   main: [
     'src/shared/defaults.js',
+    'src/inject/comet-diagnostics.js',
     'src/inject/comet.js',
     'src/inject/relay.js',
     'src/inject/relay-metadata.js',

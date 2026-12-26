@@ -402,7 +402,7 @@ function loadDefaults() {
  * through `window[detectorName]`, but the position is the manifest's contract and worth keeping.
  */
 const MAIN_WORLD_SCRIPTS = [
-  'comet.js', 'relay.js', 'relay-metadata.js', 'relay-classify.js', 'bridge.js',
+  'comet-diagnostics.js', 'comet.js', 'relay.js', 'relay-metadata.js', 'relay-classify.js', 'bridge.js',
   'dom-surface.js', 'dom-suggested.js', 'dom-sponsored.js', 'dom-metadata.js',
   'ui.js', 'probe-popup.js', 'probe.js', 'fold-config.js', 'fold-verdict.js', 'fold-observer.js', 'fold-components.js', 'fold.js'
 ];

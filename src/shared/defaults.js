@@ -188,23 +188,43 @@
   // Media overlays (/photo, /photo.php, /photos, /media/set) are allowed so feed posts behind
   // lightboxes do not strip their fold bars and cause layout shifts.
   // per docs/architecture.md
-  const FOLD_SCOPE_PREFIXES = [
-    '/',
-    '/home.php',
-    '/search',
-    '/marketplace',
-    '/groups/feed',
-    '/feeds',
+  const MEDIA_OVERLAY_PREFIXES = [
     '/photo',
     '/photo.php',
     '/photos',
     '/media/set'
   ];
 
+  const FOLD_SCOPE_PREFIXES = [
+    '/',
+    '/home.php',
+    '/search',
+    '/marketplace',
+    '/groups/feed',
+    '/feeds'
+  ].concat(MEDIA_OVERLAY_PREFIXES);
+
+  function matchesPathPrefix(pathname, prefix) {
+    return pathname === prefix || pathname.startsWith(prefix + '/');
+  }
+
+  function isMediaOverlayRoute(pathname) {
+    if (typeof pathname !== 'string' || !pathname) return false;
+    if (
+      pathname.includes('/photos/') ||
+      pathname.includes('/photo/') ||
+      pathname === '/photo.php' ||
+      pathname.startsWith('/photo.php?')
+    ) {
+      return true;
+    }
+    return MEDIA_OVERLAY_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix));
+  }
+
   function isFoldScopeAllowed(pathname) {
     if (typeof pathname !== 'string' || !pathname) return true;
-    if (pathname.includes('/photos/') || pathname.includes('/photo/') || pathname === '/photo.php' || pathname.startsWith('/photo.php?')) return true;
-    return FOLD_SCOPE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix + '/'));
+    if (isMediaOverlayRoute(pathname)) return true;
+    return FOLD_SCOPE_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix));
   }
 
   // Fold bar title visibility: always/whenFolded/never.
@@ -371,11 +391,16 @@
     return { text: '', color: '' };
   }
 
-  const EXTENSION_VERSION = '3.0.7';
+  const EXTENSION_VERSION = '3.0.8';
 
   globalThis.FB_DIET_DEFAULTS = {
     SETTINGS: DEFAULT_SETTINGS,
     COUNTS: DEFAULT_COUNTS,
+    COUNT_BATCH_LIMIT: 256,
+    isCounterGroup(key) {
+      return typeof key === 'string' && Object.prototype.hasOwnProperty.call(DEFAULT_COUNTS, key) &&
+        !['date', 'total', 'filtered', 'resetAt'].includes(key);
+    },
     DETECTION_MODES: DETECTION_MODES,
     DEFAULT_DETECTION_MODE: DEFAULT_DETECTION_MODE,
     GROUP_BY_CATEGORY,
@@ -404,6 +429,7 @@
     STATIC_CATEGORIES,
     isStaticCategory,
     isFoldScopeAllowed,
+    isMediaOverlayRoute,
     isFacebookUrl,
     ACTION_BADGE_COLORS,
     resolveActionBadge,

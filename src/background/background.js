@@ -13,12 +13,12 @@ const FACEBOOK_URL_PATTERNS = ['*://*.facebook.com/*'];
 const DEFAULT_COUNTS = (globalThis.FB_DIET_DEFAULTS && globalThis.FB_DIET_DEFAULTS.COUNTS) || {};
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const data = await chrome.storage.local.get(['settings', 'counts']);
+  const data = await chrome.storage.local.get('settings');
   const mergedSettings = Object.assign({}, DEFAULT_SETTINGS, data.settings || {});
-
-  await chrome.storage.local.set({
-    settings: mergedSettings,
-    counts: data.counts || DEFAULT_COUNTS
+  await chrome.storage.local.set({ settings: mergedSettings });
+  await queueCountWrite(async () => {
+    const { counts } = await chrome.storage.local.get('counts');
+    if (!counts) await chrome.storage.local.set({ counts: resetCounts() });
   });
 
   pushSettingsToFacebookTabs(mergedSettings);
@@ -28,8 +28,11 @@ chrome.runtime.onInstalled.addListener(async () => {
   updateFacebookBadges();
 });
 
+let settingsPush = 0;
+
 /** Fan-out settings to MAIN world of every Facebook tab (authoritative path). */
 async function pushSettingsToFacebookTabs(providedSettings) {
+  const push = ++settingsPush;
   let settings = providedSettings;
   if (!settings) {
     const data = await chrome.storage.local.get('settings');
@@ -43,6 +46,7 @@ async function pushSettingsToFacebookTabs(providedSettings) {
     return;
   }
 
+  if (push !== settingsPush) return;
   for (const tab of tabs) {
     if (!tab || typeof tab.id !== 'number') continue;
     try {
@@ -100,6 +104,40 @@ function resetCounts() {
     // Only reachable when defaults.js failed to load, where a UTC day boundary is acceptable.
     : new Date().toISOString().slice(0, 10);
   return { ...DEFAULT_COUNTS, date };
+}
+
+// Serialize the whole read/modify/write, including reset and install. Keep failures
+// visible to the caller without poisoning the queue for the next message.
+let countWrites = Promise.resolve();
+function queueCountWrite(operation) {
+  const result = countWrites.then(operation);
+  countWrites = result.catch(() => {});
+  return result;
+}
+
+async function addCounts(events) {
+  const defaults = globalThis.FB_DIET_DEFAULTS;
+  const now = Date.now();
+  if (!defaults || !Array.isArray(events) || !events.length || events.length > defaults.COUNT_BATCH_LIMIT ||
+      !events.every(event => event && Number.isSafeInteger(event.at) && event.at > 0 && event.at <= now &&
+        typeof event.filtered === 'boolean' && defaults.isCounterGroup(event.group))) {
+    return { success: false };
+  }
+
+  const { counts: stored } = await chrome.storage.local.get('counts');
+  const fresh = resetCounts();
+  const counts = stored?.date === fresh.date ? { ...fresh, ...stored } : fresh;
+  const resetAt = stored?.resetAt || 0;
+  let accepted = 0;
+  for (const event of events) {
+    if (event.at <= resetAt || defaults.getTodayDateString(new Date(event.at)) !== fresh.date) continue;
+    counts.total += 1;
+    counts[event.group] += 1;
+    if (event.filtered) counts.filtered += 1;
+    accepted += 1;
+  }
+  if (accepted) await chrome.storage.local.set({ counts });
+  return { success: true, accepted };
 }
 
 /** No answer from page (chrome://, mid-navigation, never injected). */
@@ -238,12 +276,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
-  if (message.type === 'RESET_COUNTS') {
-    const fresh = resetCounts();
-    chrome.storage.local.set({ counts: fresh }, () => {
-      sendResponse({ success: true, counts: fresh });
-    });
-    return true; // Keep message channel open for async response
+  if (message.type === 'ADD_COUNTS' || message.type === 'RESET_COUNTS') {
+    const resetAt = Date.now();
+    queueCountWrite(async () => {
+      if (message.type === 'ADD_COUNTS') return addCounts(message.events);
+      const counts = resetCounts();
+      await chrome.storage.local.set({ counts: { ...counts, resetAt } });
+      return { success: true, counts };
+    }).then(sendResponse, () => sendResponse({ success: false }));
+    return true;
   }
 
   if (message.type === 'MODULE_STAND_DOWN') {

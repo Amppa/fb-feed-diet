@@ -52,23 +52,30 @@ window.FBDietFold = (() => {
     const relayReady = Boolean(relay && typeof relay.isReady === 'function' && relay.isReady());
 
     const pathname = window.location ? window.location.pathname : undefined;
+    let defaults = null;
     let scopeAllowed = true;
     try {
-      const defaults = window.FB_DIET_DEFAULTS;
+      defaults = window.FB_DIET_DEFAULTS;
       if (defaults && typeof defaults.isFoldScopeAllowed === 'function') {
         scopeAllowed = defaults.isFoldScopeAllowed(pathname);
       }
     } catch (e) {}
 
-    // A canonical photo/media route is fold-allowed so a feed behind a photo lightbox keeps its
-    // state, but a direct `/profile-or-page/photos/...` visit has no feed module to load. Do
-    // not mistake that expected absence for a renamed Comet component. Photo IDs may be numeric
-    // or Facebook's opaque `pfbid...` form, so the route shape — not the ID encoding — is key.
-    const photoPermalink = typeof pathname === 'string' &&
-      /^\/[^/]+\/photos\/[^/]+(?:\/[^/]+)?\/?$/.test(pathname);
+    // Media overlay routes (/photo, /photo.php, /photos, /media/set, .../photos/...) remain
+    // fold-allowed so a feed behind a photo lightbox keeps its state, but a direct visit has
+    // no feed module to load. Do not mistake that expected absence for a renamed Comet component.
+    let photoPermalink = false;
+    try {
+      if (defaults && typeof defaults.isMediaOverlayRoute === 'function') {
+        photoPermalink = defaults.isMediaOverlayRoute(pathname);
+      } else if (typeof pathname === 'string') {
+        photoPermalink = /^\/[^/]+\/photos\/[^/]+(?:\/[^/]+)?\/?$/.test(pathname);
+      }
+    } catch (e) {}
 
     const report = {
       suspected: false,
+      pathname: pathname || null,
       dCalls: health ? health.dCalls : 0,
       hookActive: health ? health.hookActive === true : false,
       registered: health ? health.registered : 0,
@@ -105,6 +112,14 @@ window.FBDietFold = (() => {
     }
   }
 
+  function formatDriftSummary(report) {
+    try {
+      return JSON.stringify(report);
+    } catch (e) {
+      return '';
+    }
+  }
+
   /**
    * Without the hook the loader counters never move, so `suspected` can never become true and
    * a hook-less page would look perfectly healthy. This branch is the only verdict that covers
@@ -120,8 +135,8 @@ window.FBDietFold = (() => {
         try {
           console.warn(
             '[FB Diet][Drift] The __d hook is not installed on this page load, so folding is ' +
-            'inactive (dormant, not stale). Reload the page to arm it.',
-            report
+            'inactive (dormant, not stale). Reload the page to arm it. ' +
+            formatDriftSummary(report)
           );
         } catch (e) {}
       }
@@ -133,8 +148,10 @@ window.FBDietFold = (() => {
       try {
         console.warn(
           '[FB Diet][Drift] No feed unit module matched after ' + report.dCalls +
-          ' module definitions (Relay active, scope allowed). FEED_UNIT_MODULES looks stale and folding may be inactive.',
-          report
+          ' module definitions (Relay active, scope allowed, pathname=' +
+          (report.pathname || '(unknown)') +
+          '). FEED_UNIT_MODULES looks stale and folding may be inactive. ' +
+          formatDriftSummary(report)
         );
       } catch (e) {}
     }

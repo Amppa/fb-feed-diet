@@ -240,6 +240,36 @@ function run(checker) {
   checker.equals('empty path fails open', defaults.isFoldScopeAllowed(''), true);
   checker.equals('undefined path fails open', defaults.isFoldScopeAllowed(undefined), true);
 
+  checker.ok('isMediaOverlayRoute exists', typeof defaults.isMediaOverlayRoute === 'function');
+  for (const mediaPath of [
+    '/photo',
+    '/photo/',
+    '/photo/?fbid=123',
+    '/photo.php',
+    '/photo.php?fbid=123',
+    '/photos/123',
+    '/user/photos/123/',
+    '/groups/123/photos/456/',
+    '/some-page/photo/789',
+    '/media/set',
+    '/media/set/?set=123'
+  ]) {
+    checker.equals('media overlay route matched: ' + mediaPath, defaults.isMediaOverlayRoute(mediaPath), true);
+  }
+  for (const nonMediaPath of [
+    '/',
+    '/home.php',
+    '/search/top',
+    '/marketplace/item/1',
+    '/groups/feed',
+    '/feeds',
+    '/photoabc',
+    '',
+    undefined
+  ]) {
+    checker.equals('non-media route rejected: ' + String(nonMediaPath), defaults.isMediaOverlayRoute(nonMediaPath), false);
+  }
+
   /* --- fold bar title modes (per docs/architecture.md) --- */
   checker.ok('normalizeTitleMode exists', typeof defaults.normalizeTitleMode === 'function');
   checker.equals('title mode always passes through', defaults.normalizeTitleMode('always'), 'always');

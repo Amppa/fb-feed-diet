@@ -182,7 +182,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
       chrome.runtime.sendMessage({ type: 'RESET_COUNTS' }, (res) => {
-        renderStat(res && res.counts ? res.counts : null);
+        if (res?.success && res.counts) renderStat(res.counts);
       });
     });
   }

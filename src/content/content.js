@@ -1,6 +1,6 @@
 /**
  * FB Diet - Content Script (ISOLATED world)
- * Pure bridge: owns chrome.storage (settings, counters, diagnostic log) and relays
+ * Pure bridge: reads settings, batches counts and owns the diagnostic log and relays
  * settings to the MAIN world, which performs all classification and folding.
  */
 
@@ -31,9 +31,9 @@
   const diagnosticLog = createDiagnosticLog();
 
   // Buffer for throttled stats updates (transferred every 3 seconds)
-  let countBuffer = Object.assign({}, DEFAULT_COUNTS);
-  let flushTimer = null;
+  const statistics = createStatisticsBuffer();
   let isShutDown = false;
+  let suspended = false;
 
   // Builds a zeroed counts object (used for the buffer and storage fallbacks)
   function createEmptyCounts() {
@@ -80,18 +80,11 @@
   function shutdown() {
     if (isShutDown) return;
     isShutDown = true;
-    themeObserver?.disconnect();
-    themeMediaQuery?.removeEventListener?.('change', detectAndSyncFbTheme);
-
-    if (flushTimer) {
-      clearTimeout(flushTimer);
-      flushTimer = null;
-    }
+    suspended = false;
+    stopThemeSync();
 
     diagnosticLog.clear();
-
-    // Pending stats can no longer be written anywhere, drop them silently.
-    countBuffer = createEmptyCounts();
+    statistics.clear();
   }
 
   /**
@@ -106,6 +99,10 @@
 
     try {
       const data = await chrome.storage.local.get(keys);
+      if (!isExtensionValid()) {
+        shutdown();
+        return null;
+      }
       return data || null;
     } catch (e) {
       // Only tear down when the context is really gone; transient errors are recoverable.
@@ -137,17 +134,20 @@
    * MAIN world bridge
    *
    * The MAIN world scripts (src/inject/*) classify feed units from Relay data and report
-   * here. This isolated world keeps ownership of chrome.storage (settings + counters),
+   * here. This isolated world relays settings and batches counts for the worker,
    * which also means the MAIN world can never hit "extension context invalidated".
    * ------------------------------------------------------------------ */
 
   // True once the MAIN world confirmed ready: suppresses redundant pings and handshake loops.
   let handshakeDone = false;
+  let settingsLoaded = false;
+  let settingsRevision = 0;
 
   /**
    * Forwards the active settings payload to the MAIN world without triggering a handshake roundtrip.
    */
   function sendSettingsToMain() {
+    if (!settingsLoaded || isShutDown) return;
     try {
       window.postMessage(
         { source: CONTENT_SOURCE, type: 'settings', payload: { settings: currentSettings } },
@@ -248,7 +248,7 @@
     /** Read-merge-write so concurrent tabs converge on one capped ring buffer. */
     async function flushPersistedLog() {
       logFlushTimer = null;
-      if (isShutDown || logBuffer.length === 0) return;
+      if (isShutDown || suspended || logBuffer.length === 0) return;
       if (!isExtensionValid()) {
         shutdown();
         return;
@@ -256,7 +256,7 @@
 
       const pending = logBuffer.splice(0, logBuffer.length);
       const data = await safeStorageGet(LOG_KEY);
-      if (!data || isShutDown) return;
+      if (!data || isShutDown || suspended) return;
 
       const existing = Array.isArray(data[LOG_KEY]) ? data[LOG_KEY] : [];
       const merged = existing.concat(pending);
@@ -266,7 +266,7 @@
     }
 
     function flushPendingLogNow() {
-      if (isShutDown || logBuffer.length === 0) return;
+      if (isShutDown || suspended || logBuffer.length === 0) return;
       if (logFlushTimer) {
         clearTimeout(logFlushTimer);
         logFlushTimer = null;
@@ -274,8 +274,7 @@
       flushPersistedLog();
     }
 
-    function clear() {
-      logBuffer = [];
+    function pause() {
       if (logFlushTimer) clearTimeout(logFlushTimer);
       logFlushTimer = null;
     }
@@ -283,20 +282,27 @@
     return {
       push: pushPersistedLog,
       flush: flushPendingLogNow,
-      clear,
+      pause,
+      clear() {
+        pause();
+        logBuffer = [];
+      },
       get pending() { return logBuffer.length; }
     };
   }
 
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') diagnosticLog.flush();
+      if (document.visibilityState === 'hidden' && !suspended && !isShutDown) {
+        statistics.flush();
+        diagnosticLog.flush();
+      }
     });
   }
 
   function handleMainMessage(event) {
     try {
-      if (isShutDown || event.source !== window) return;
+      if (isShutDown || suspended || event.source !== window) return;
 
       const data = event.data;
       if (!data || typeof data !== 'object' || data.source !== MAIN_SOURCE) return;
@@ -305,6 +311,16 @@
         if (!handshakeDone) {
           handshakeDone = true;
           sendSettingsToMain();
+        }
+        return;
+      }
+
+      // A delayed worker injection can land after the isolated world's newer snapshot.
+      // Verify disagreements against storage, never accept settings from the page.
+      if (data.type === 'settings-applied') {
+        const applied = data.payload?.settings;
+        if (settingsLoaded && applied && Object.keys(DEFAULT_SETTINGS).some(key => applied[key] !== currentSettings[key])) {
+          refreshSettings();
         }
         return;
       }
@@ -322,20 +338,20 @@
 
       if (data.type === 'blocked') {
         const category = data.payload && data.payload.category;
-        if (category) recordBlock(category);
+        if (category) statistics.record(category, true);
         storeMainReport(data.type, data.payload || {});
         return;
       }
 
       if (data.type === 'allowed') {
         const category = data.payload && data.payload.category;
-        if (category) recordAllowed(category);
+        if (category) statistics.record(category, false);
         storeMainReport(data.type, data.payload || {});
         return;
       }
 
       if (data.type === 'regular') {
-        recordRegular();
+        statistics.record('regular', false);
         storeMainReport(data.type, data.payload || {});
       }
     } catch (e) {
@@ -354,7 +370,8 @@
   let lastDetectedTheme = null;
 
   function detectAndSyncFbTheme() {
-    if (typeof document === 'undefined' || !isExtensionValid()) return;
+    if (suspended || typeof document === 'undefined') return;
+    if (!isExtensionValid()) return shutdown();
     const docEl = document.documentElement;
     const isDark = docEl?.classList?.contains('__fb-dark-mode')
       ? true
@@ -382,44 +399,42 @@
     }
   }
 
-  // Observe Facebook theme changes dynamically (e.g. user toggles dark mode switch in FB menu)
-  if (typeof document !== 'undefined' && document.documentElement && typeof MutationObserver !== 'undefined') {
-    try {
-      themeObserver = new MutationObserver(() => {
-        detectAndSyncFbTheme();
-      });
-      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    } catch (e) {}
+  function stopThemeSync() {
+    themeObserver?.disconnect();
+    themeMediaQuery?.removeEventListener?.('change', detectAndSyncFbTheme);
+    themeObserver = null;
+    themeMediaQuery = null;
   }
 
-  if (typeof window !== 'undefined' && window.matchMedia) {
-    try {
-      themeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      themeMediaQuery.addEventListener?.('change', detectAndSyncFbTheme);
-    } catch (e) {}
-  }
-
-  // Initialise settings, then start the bridge handshake
-  (async () => {
-    const data = await safeStorageGet('settings');
-    if (data?.settings) {
-      currentSettings = { ...currentSettings, ...data.settings };
+  function startThemeSync() {
+    if (typeof document !== 'undefined' && document.documentElement && typeof MutationObserver !== 'undefined') {
+      try {
+        themeObserver = new MutationObserver(detectAndSyncFbTheme);
+        themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      } catch (e) {}
     }
-
-    // Context was invalidated before we could even read settings: stay dormant.
-    if (isShutDown) return;
-
-    applyExtensionThemeOnPage(currentSettings.themeMode);
+    if (window.matchMedia) {
+      try {
+        themeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        themeMediaQuery.addEventListener?.('change', detectAndSyncFbTheme);
+      } catch (e) {}
+    }
     detectAndSyncFbTheme();
-    announceToMain();
-  })();
+  }
 
-  // Applies a settings update pushed from Popup/Options and forwards it to the MAIN world
+  async function refreshSettings() {
+    const revision = ++settingsRevision;
+    const data = await safeStorageGet('settings');
+    if (!data || isShutDown || revision !== settingsRevision) return;
+    applyUpdatedSettings(data.settings);
+  }
+
   function applyUpdatedSettings(newSettings) {
-    if (!newSettings || typeof newSettings !== 'object') return;
-    currentSettings = { ...currentSettings, ...newSettings };
+    settingsRevision += 1;
+    currentSettings = { ...DEFAULT_SETTINGS, ...newSettings };
+    settingsLoaded = true;
     applyExtensionThemeOnPage(currentSettings.themeMode);
-    sendSettingsToMain();
+    announceToMain();
   }
 
   // Listen for real-time toggle changes from Popup or Options
@@ -433,7 +448,7 @@
           return;
         }
 
-        if (area === 'local' && changes.settings) {
+        if (!suspended && area === 'local' && changes.settings) {
           applyUpdatedSettings(changes.settings.newValue);
         }
       });
@@ -442,10 +457,32 @@
     }
   }
 
-  registerStorageListener();
+  function handlePageHide(event) {
+    if (isShutDown) return;
+    statistics.flush();
+    if (!event.persisted || !isExtensionValid()) return shutdown();
+    if (suspended) return;
+    suspended = true;
+    settingsLoaded = false;
+    settingsRevision += 1;
+    stopThemeSync();
+    diagnosticLog.pause();
+  }
 
-  // The tab has gone: drop pending timers and buffers.
-  window.addEventListener('pagehide', shutdown, { once: true });
+  function handlePageShow(event) {
+    if (!event.persisted || !suspended || isShutDown) return;
+    if (!isExtensionValid()) return shutdown();
+    suspended = false;
+    startThemeSync();
+    refreshSettings();
+    diagnosticLog.flush();
+  }
+
+  registerStorageListener();
+  startThemeSync();
+  refreshSettings();
+  window.addEventListener('pagehide', handlePageHide);
+  window.addEventListener('pageshow', handlePageShow);
 
   // Debug helpers (isolated world): pick the content script context in DevTools to use them
   window.__fbDietStatus = () => ({
@@ -470,86 +507,51 @@
     return safeStorageSet({ [LOG_KEY]: [] });
   };
 
-  /**
-   * Schedules a flush of accumulated block counts to chrome.storage.local
-   */
-  function scheduleCountFlush() {
-    if (flushTimer) return;
-    // Never queue work when the extension context is gone (orphaned content script).
-    if (!isExtensionValid()) {
-      shutdown();
-      return;
+  // The worker splits batches at midnight or a reset without receiving unit IDs.
+  function createStatisticsBuffer() {
+    let events = [];
+    let timer = null;
+
+    function clear() {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      events = [];
     }
 
-    flushTimer = setTimeout(async () => {
-      flushTimer = null;
-      if (countBuffer.total === 0) return;
-
-      if (!isExtensionValid()) {
-        shutdown();
-        return;
+    async function flush() {
+      if (!events.length) return;
+      if (!isExtensionValid()) return shutdown();
+      const pending = events;
+      clear();
+      try {
+        // A lost acknowledgement may follow a successful write. Never replay it.
+        await chrome.runtime.sendMessage({ type: 'ADD_COUNTS', events: pending });
+      } catch (e) {
+        if (!isExtensionValid()) shutdown();
       }
-
-      const delta = { ...countBuffer };
-      // Reset buffer
-      countBuffer = createEmptyCounts();
-
-      const data = await safeStorageGet('counts');
-      if (!data || isShutDown) return;
-
-      const today = DEFAULTS.getTodayDateString();
-      let counts = data.counts;
-      if (!counts || counts.date !== today) {
-        counts = createEmptyCounts();
-      }
-
-      counts.date = today;
-      for (const key of Object.keys(DEFAULT_COUNTS)) {
-        if (key === 'date') continue;
-        counts[key] = (counts[key] || 0) + (delta[key] || 0);
-      }
-
-      await safeStorageSet({ counts });
-    }, 3000);
-  }
-
-  /**
-   * Tracks one classified item and queues stats. `isBlocked` separates a folded unit from a
-   * matched-but-allowed one: the group counter is the same for both, only `filtered` differs.
-   */
-  function recordCategory(category, isBlocked) {
-    countBuffer.total += 1;
-    if (isBlocked) countBuffer.filtered = (countBuffer.filtered || 0) + 1;
-    const group = (DEFAULTS.GROUP_BY_CATEGORY && DEFAULTS.GROUP_BY_CATEGORY[category]) || category;
-    if (countBuffer[group] !== undefined) {
-      countBuffer[group] += 1;
-    } else if (countBuffer[category] !== undefined) {
-      countBuffer[category] += 1;
     }
-    scheduleCountFlush();
-  }
 
-  /**
-   * Tracks a blocked item and queues stats
-   */
-  function recordBlock(category) {
-    recordCategory(category, true);
-  }
+    function record(category, filtered) {
+      if (!isExtensionValid()) return shutdown();
+      if (typeof category !== 'string') return;
+      const group = DEFAULTS.GROUP_BY_CATEGORY?.[category] || category;
+      if (!DEFAULTS.isCounterGroup(group)) return;
+      events.push({ at: Date.now(), group, filtered });
+      if (events.length >= DEFAULTS.COUNT_BATCH_LIMIT) flush();
+      else if (!timer) timer = setTimeout(flush, 3000);
+    }
 
-  /**
-   * Tracks an allowed item (matched category but user filter disabled)
-   */
-  function recordAllowed(category) {
-    recordCategory(category, false);
-  }
+    function snapshot() {
+      const counts = createEmptyCounts();
+      for (const event of events) {
+        counts.total += 1;
+        counts[event.group] += 1;
+        if (event.filtered) counts.filtered += 1;
+      }
+      return counts;
+    }
 
-  /**
-   * Tracks a regular (normal) feed post
-   */
-  function recordRegular() {
-    countBuffer.total += 1;
-    countBuffer.regular = (countBuffer.regular || 0) + 1;
-    scheduleCountFlush();
+    return { record, flush, clear, snapshot };
   }
 
   window.__fbDietDebug = () => {
@@ -557,8 +559,9 @@
       dietMode: currentSettings.dietMode || DEFAULT_SETTINGS.dietMode,
       enabled: currentSettings.enabled !== false,
       isShutDown,
+      suspended,
       recentMainReports: mainReports.slice(-10),
-      countBuffer
+      countBuffer: statistics.snapshot()
     };
     console.log('[FB Diet Diagnostics]', info);
     return info;

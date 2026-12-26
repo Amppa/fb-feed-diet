@@ -425,11 +425,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Handle Reset button
   resetBtn.addEventListener('click', () => {
     chrome.runtime.sendMessage({ type: 'RESET_COUNTS' }, (res) => {
-      if (res && res.counts) {
-        renderCounts(res.counts);
-      } else {
-        renderCounts({ date: '', total: 0, filtered: 0, ads: 0, regular: 0, suggested: 0, media: 0, other: 0 });
-      }
+      if (res?.success && res.counts) renderCounts(res.counts);
     });
   });
 

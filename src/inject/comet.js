@@ -52,60 +52,42 @@ window.FBDietComet = (() => {
     }
   }
 
-  // Diagnostics
-
-  function recordError(context, error) {
-    try {
-      errors.push({
-        context,
-        message: error && error.message ? error.message : String(error),
-        stack: error && error.stack ? String(error.stack).slice(0, 300) : null,
-        at: Date.now()
-      });
-      if (errors.length > 40) errors.shift();
-    } catch (e) {
-    }
-  }
-
-  // Diagnostic channel: lifecycle and crash context, forwarded to the persisted log
-  // through bridge.postDiagnostic. Pure observation - nothing here gates, counts or
-  // swallows; errors keep propagating exactly as they would without it.
-  const DIAG_RING_MAX = 50;
-  const DIAG_ERROR_MAX_PER_KEY = 5;
-  const diagRing = [];
-  const diagErrorCounts = new Map();
-  const renderCounts = new Map(); // moduleName -> wrapper invocations
-  // Retained for on-demand dump APIs; memory footprint is strictly bounded to the FEED_UNIT_MODULES registry size (~15 items).
-  const sourceComponents = new Map(); // moduleName -> original component, for on-demand source dumps
-  const sourceFactories = new Map(); // moduleName -> original definer factory
-  const factoryDiagDone = new Set(); // moduleName -> factory event already emitted
+  // Keep the error ring and all failure policy available without the observer.
+  const renderCounts = new Map();
+  const diagnostics = safe(() => window.FBDietCometDiagnostics?.({
+    safe, recordError, mirrorFunctionMetadata, currentPathname, diagMode: DIAG_MODE
+  }), null);
 
   function currentPathname() {
-    return safe(() => (window.location && window.location.pathname) || null, null);
+    return safe(() => window.location?.pathname || null, null);
   }
 
-  /** Evaluates whether pathname is in fold scope for diagnostics. See Decision #59. */
-  function foldScopeFor(pathname) {
-    return safe(() => {
-      const defaults = window.FB_DIET_DEFAULTS;
-      if (!defaults || typeof defaults.isFoldScopeAllowed !== 'function') return null;
-      return defaults.isFoldScopeAllowed(pathname);
-    }, null);
+  function emitDiag(kind, detail) {
+    safe(() => diagnostics?.emitDiag(kind, detail), null);
   }
 
-  /**
-   * Retry loops rethrow through React's own error description path, so `reason` is often
-   * the secondary error. `error.cause` is where the original failure survives.
-   */
-  function describeCause(error) {
-    return safe(() => {
-      const cause = error && error.cause;
-      if (!cause) return { message: null, stack: null };
-      return {
-        message: String(cause.message || cause).slice(0, 200),
-        stack: cause.stack ? String(cause.stack).slice(0, 300) : null
-      };
-    }, { message: null, stack: null });
+  // Diagnostic reads must never replace an exception or prevent a native fallback.
+  // Do not use safe() here: it reports its own failures through recordError().
+  function readError(error) {
+    let message = '[unreadable exception]';
+    let stack = null;
+    try {
+      message = String(error?.message || error);
+    } catch (e) {}
+    try {
+      const trace = error?.stack;
+      if (trace) stack = String(trace).slice(0, 500);
+    } catch (e) {}
+    return { message, stack };
+  }
+
+  function recordError(context, error) {
+    const info = readError(error);
+    try {
+      errors.push({ context, message: info.message, stack: info.stack?.slice(0, 300) || null, at: Date.now() });
+      if (errors.length > 40) errors.shift();
+    } catch (e) {}
+    return info;
   }
 
   /**
@@ -140,109 +122,6 @@ window.FBDietComet = (() => {
       reason,
       detail: Object.assign({ pathname: currentPathname() }, detail || {})
     });
-  }
-
-  /** Definer binding evidence: does the loader hand over everything the definer declares? */
-  function describeFactory(factory, factoryArgs) {
-    return safe(() => {
-      const declared = typeof factory.length === 'number' ? factory.length : null;
-      const src = safe(() => String(factory), '');
-      return {
-        declared,
-        received: factoryArgs.length,
-        arityGap: declared !== null && declared > factoryArgs.length,
-        srcHead: src.slice(0, 200)
-      };
-    }, null);
-  }
-
-  /** Calling convention evidence: arg count plus a key sample of each object arg. */
-  function describeArgs(args) {
-    return safe(() => {
-      const shape = [];
-      for (let i = 0; i < Math.min(args.length, 3); i += 1) {
-        const arg = args[i];
-        const entry = { i, type: Array.isArray(arg) ? 'array' : typeof arg };
-        if (arg && typeof arg === 'object') entry.keys = Object.keys(arg).slice(0, 8);
-        shape.push(entry);
-      }
-      return { len: args.length, args: shape };
-    }, null);
-  }
-
-  /** Receiver evidence: `this` shape tells a plain call from a class-instance call. */
-  function describeThis(thisArg) {
-    return safe(() => {
-      if (thisArg === null || thisArg === undefined) return { type: String(thisArg) };
-      return {
-        type: typeof thisArg,
-        ctor: (thisArg.constructor && thisArg.constructor.name) || null,
-        own: Object.getOwnPropertyNames(thisArg).slice(0, 6)
-      };
-    }, null);
-  }
-
-  /** Source-component evidence: memo/forwardRef/class shape and hook-bearing markers. */
-  function describeComponent(cmp) {
-    return safe(() => {
-      if (typeof cmp !== 'function') {
-        const desc = { type: typeof cmp };
-        if (cmp && typeof cmp === 'object') {
-          desc.keys = Object.keys(cmp).slice(0, 6);
-          if (typeof cmp.$$typeof === 'symbol') desc.$$typeof = String(cmp.$$typeof);
-          if (typeof cmp.type === 'function') desc.innerName = cmp.type.name || null;
-        }
-        return desc;
-      }
-      const proto = cmp.prototype || {};
-      const src = safe(() => String(cmp), '');
-      return {
-        type: 'function',
-        name: cmp.name || null,
-        argCount: typeof cmp.length === 'number' ? cmp.length : null,
-        memo: Boolean(cmp.__reactMemoized),
-        forwardRef: typeof cmp.$$typeof === 'symbol' && cmp.$$typeof === Symbol.for('react.forward_ref'),
-        isReactComponent: Boolean(proto.isReactComponent),
-        contextType: cmp.contextType !== undefined && cmp.contextType !== null,
-        displayName: cmp.displayName || null,
-        // Source-level identity: which React generation scheme the component was built with.
-        srcLen: src.length,
-        srcHead: src.slice(0, 200),
-        compilerMemo: src.indexOf('memo_cache_sentinel') !== -1,
-        fragile: src.indexOf('fragile') !== -1 || src.indexOf('__frags') !== -1
-      };
-    }, null);
-  }
-
-  /**
-   * One diagnostic event. `detail` carries { moduleName?, reason?, detail? }.
-   * render-error repeats (React retry loops rethrow the same message dozens of times)
-   * are capped per module+message; every other kind is naturally bounded.
-   */
-  function emitDiag(kind, detail) {
-    safe(() => {
-      const payload = Object.assign({ kind }, detail);
-      if (payload.detail && payload.detail.pathname !== undefined) {
-        payload.detail.foldScope = foldScopeFor(payload.detail.pathname);
-        payload.detail.diagMode = DIAG_MODE;
-      }
-      if (kind === 'render-error') {
-        const key = (payload.moduleName || '') + '|' + (payload.reason || '');
-        const seen = (diagErrorCounts.get(key) || 0) + 1;
-        diagErrorCounts.set(key, seen);
-        if (seen > DIAG_ERROR_MAX_PER_KEY) return;
-        if (seen === DIAG_ERROR_MAX_PER_KEY) payload.note = 'further repeats suppressed';
-      }
-      diagRing.push(payload);
-      if (diagRing.length > DIAG_RING_MAX) diagRing.shift();
-      const bridge = window.FBDietBridge;
-      if (bridge && typeof bridge.postDiagnostic === 'function') {
-        bridge.postDiagnostic(payload);
-      }
-      if (kind === 'render-error' && typeof console !== 'undefined' && typeof console.error === 'function') {
-        console.error('[FB Diet][Comet] render-error', payload.moduleName, payload.reason, payload.detail);
-      }
-    }, null);
   }
 
   function safe(fn, fallbackValue) {
@@ -386,27 +265,22 @@ window.FBDietComet = (() => {
   // Component wrapping
 
   function wrapComponent(moduleName, entry, SourceComponent) {
-    sourceComponents.set(moduleName, SourceComponent);
+    safe(() => diagnostics?.trackComponent(moduleName, SourceComponent), null);
 
-    function FBDietWrappedComponent() {
+    let renders = renderCounts.get(moduleName);
+    if (!renders) {
+      renders = { count: 0 };
+      renderCounts.set(moduleName, renders);
+    }
+
+    function FBDietWrappedComponent(...callingArgs) {
       // Fused: forward natively; errors propagate untouched to host boundaries.
-      if (fusedModules.has(moduleName)) return SourceComponent.apply(this, arguments);
+      if (fusedModules.has(moduleName)) return SourceComponent.apply(this, callingArgs);
 
-      const callingArgs = Array.prototype.slice.call(arguments);
       let lastCmp;
-
-      const invocation = (renderCounts.get(moduleName) || 0) + 1;
-      renderCounts.set(moduleName, invocation);
+      const invocation = ++renders.count;
       if (invocation === 1) {
-        emitDiag('render', {
-          moduleName,
-          detail: {
-            pathname: currentPathname(),
-            args: describeArgs(callingArgs),
-            thisArg: describeThis(this),
-            component: describeComponent(SourceComponent)
-          }
-        });
+        safe(() => diagnostics?.render(moduleName, callingArgs, this, SourceComponent), null);
       }
 
       // Ladder 'element' rung: renders as child element to test fiber isolation. See docs/debugging.md.
@@ -419,43 +293,38 @@ window.FBDietComet = (() => {
       try {
         lastCmp = SourceComponent.apply(this, callingArgs);
       } catch (error) {
+        // Suspense retries the render when this thenable settles. Keep the wrapper active.
+        if (error !== null && typeof error === 'object' && safe(() => typeof error.then === 'function', false)) {
+          throw error;
+        }
+
         // Frame probe call (args.len === 0, e.g. React DetermineComponentFrameRoot):
         // Re-throw so React catches it to describe component frame, but DO NOT fuse the module.
         if (callingArgs.length === 0) {
+          const info = readError(error);
           emitDiag('probe-error', {
             moduleName,
-            reason: error && error.message ? error.message : String(error),
+            reason: info.message,
             detail: {
               pathname: currentPathname(),
               invocation,
               stage: 'frame-probe',
-              stack: error && error.stack ? String(error.stack).slice(0, 500) : null
+              stack: info.stack
             }
           });
           throw error;
         }
 
-        recordError('source ' + moduleName, error);
-        const cause = describeCause(error);
-        emitDiag('render-error', {
-          moduleName,
-          reason: error && error.message ? error.message : String(error),
-          detail: {
-            pathname: currentPathname(),
-            invocation,
-            stage: 'source',
-            args: describeArgs(callingArgs),
-            thisArg: describeThis(this),
-            component: describeComponent(SourceComponent),
-            stack: error && error.stack ? String(error.stack).slice(0, 500) : null,
-            cause: cause.message,
-            causeStack: cause.stack
-          }
-        });
+        const info = recordError('source ' + moduleName, error);
+        safe(() => diagnostics?.sourceError(moduleName, invocation, callingArgs, this, SourceComponent, error, info), null);
         // Fused on first source error. Error re-throws to preserve native error boundary.
         fuseModule(moduleName, 'source-error', { invocation });
         throw error;
       }
+
+      // Unmount the decorator when the host has no output. Its hooks and
+      // subscriptions must not survive a switch to an empty render.
+      if (!lastCmp) return lastCmp;
 
       try {
         const React = getReact();
@@ -477,15 +346,15 @@ window.FBDietComet = (() => {
 
         return element || lastCmp;
       } catch (error) {
-        recordError('wrapper ' + moduleName, error);
+        const info = recordError('wrapper ' + moduleName, error);
         emitDiag('render-error', {
           moduleName,
-          reason: 'wrapper: ' + (error && error.message ? error.message : String(error)),
+          reason: 'wrapper: ' + info.message,
           detail: {
             pathname: currentPathname(),
             invocation,
             stage: 'wrapper',
-            stack: error && error.stack ? String(error.stack).slice(0, 500) : null
+            stack: info.stack
           }
         });
         return lastCmp;
@@ -565,28 +434,22 @@ window.FBDietComet = (() => {
     });
     return true;
   }
-function wrapFactory(moduleName, factory) {
-    sourceFactories.set(moduleName, factory);
+  function wrapFactory(moduleName, factory) {
+    safe(() => diagnostics?.trackFactory(moduleName, factory), null);
     if (fusedModules.has(moduleName)) return factory;
 
     function FBDietFactory() {
       const factoryArgs = Array.prototype.slice.call(arguments);
-      if (!factoryDiagDone.has(moduleName)) {
-        factoryDiagDone.add(moduleName);
-        const shape = describeFactory(factory, factoryArgs);
-        emitDiag('factory', {
-          moduleName,
-          detail: Object.assign({ pathname: currentPathname() }, shape)
-        });
-        // Stand-down if loader injected fewer arguments than the definer declared.
-        if (shape && shape.arityGap) {
-          fuseModule(moduleName, 'definer-arity', { declared: shape.declared, received: shape.received });
-        }
-      }
+      // The loader sees the verified wrapper arity. Check every invocation,
+      // independently of the once-per-module diagnostic and source inspection.
+      const received = factoryArgs.length;
+      const arityGap = declared > received;
+      safe(() => diagnostics?.factory(moduleName, factory, declared, received, arityGap), null);
+      if (arityGap) fuseModule(moduleName, 'definer-arity', { declared, received });
       const result = factory.apply(this, factoryArgs);
 
       const hooks = factoryHooks.get(moduleName);
-      if (hooks) {
+      if (hooks && !fusedModules.has(moduleName)) {
         for (const hook of hooks) {
           try {
             hook({ moduleName, exports: findExports(factoryArgs), args: factoryArgs });
@@ -622,6 +485,7 @@ function wrapFactory(moduleName, factory) {
       fuseModule(moduleName, 'mirror-failed');
       return factory;
     }
+    const declared = FBDietFactory.length;
     return FBDietFactory;
   }
 
@@ -809,93 +673,23 @@ function wrapFactory(moduleName, factory) {
     },
 
     getRecentDiag() {
-      return diagRing.slice();
+      return safe(() => diagnostics?.getRecentDiag(), null) || [];
     },
 
-    /**
-     * Debug helper: the untouched source of a wrapped module's original component, for
-     * `copy(FBDietComet.dumpComponentSource('X.react').source)` on a live page. On demand
-     * and uncapped-by-design so nothing worth reading is lost; never stored or forwarded.
-     */
     dumpComponentSource(moduleName) {
-      const cmp = sourceComponents.get(moduleName);
-      if (typeof cmp !== 'function') return null;
-      return safe(() => {
-        const src = String(cmp);
-        return {
-          moduleName,
-          name: cmp.name || null,
-          argCount: typeof cmp.length === 'number' ? cmp.length : null,
-          ownKeys: Object.getOwnPropertyNames(cmp),
-          source: src.slice(0, 60000),
-          truncated: src.length > 60000
-        };
-      }, null);
+      return safe(() => diagnostics?.dumpComponentSource(moduleName), null) ?? null;
     },
 
-    /**
-     * Debug helper: the definer that produced this module, with its declared arity. Compare
-     * `declared` against the `factory` diag's `received` to see whether the loader bound every
-     * parameter the module expects.
-     */
     dumpFactorySource(moduleName) {
-      const factory = sourceFactories.get(moduleName);
-      if (typeof factory !== 'function') return null;
-      return safe(() => {
-        const src = String(factory);
-        return {
-          moduleName,
-          name: factory.name || null,
-          declared: typeof factory.length === 'number' ? factory.length : null,
-          source: src.slice(0, 60000),
-          truncated: src.length > 60000
-        };
-      }, null);
+      return safe(() => diagnostics?.dumpFactorySource(moduleName), null) ?? null;
     }
   };
-
-  /**
-   * Navigation timeline: SPA pathname transitions, so later render/render-error events
-   * can be correlated with the route they happened on. Transparent wrapper: the original
-   * method still runs with the same receiver and arguments and its result is returned.
-   */
-  function installNavigationTracking() {
-    safe(() => {
-      const hist = window.history;
-      if (!hist || typeof hist.pushState !== 'function' || typeof hist.replaceState !== 'function') return;
-      ['pushState', 'replaceState'].forEach((method) => {
-        const original = hist[method];
-        if (!original || original.__fbDietNav) return;
-        const wrapped = function () {
-          const before = currentPathname();
-          const result = original.apply(this, arguments);
-          const after = currentPathname();
-          if (before !== after) {
-            emitDiag('nav', { reason: 'history.' + method, detail: { from: before, to: after } });
-          }
-          return result;
-        };
-        mirrorFunctionMetadata(wrapped, original);
-        try {
-          Object.defineProperty(wrapped, '__fbDietNav', { value: true });
-        } catch (e) {}
-        try {
-          hist[method] = wrapped;
-        } catch (e) {
-          recordError('nav ' + method, e);
-        }
-      });
-      window.addEventListener('popstate', () => {
-        emitDiag('nav', { reason: 'popstate', detail: { to: currentPathname() } });
-      });
-    }, null);
-  }
 
   // Hard disable: switch off leaves __d untouched; registrations stay inert.
   // passthrough does the same on purpose, as the native control rung of the debug ladder.
   if (!isHardDisabled() && DIAG_MODE !== 'passthrough') {
     installDDHook();
-    installNavigationTracking();
+    safe(() => diagnostics?.installNavigationTracking(), null);
   }
   // Ring-only boot line for live inspection; the persisted log gets its boot line from
   // bridge.js, which loads after this module (manifest order) and can actually post it.

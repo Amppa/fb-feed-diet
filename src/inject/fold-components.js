@@ -251,6 +251,13 @@ window.FBDietFoldComponents = (() => {
     return wrapWithFoldContext(React, FoldContext, [bar, hidden]);
   }
 
+  function useSettingsRefresh(React, setTick) {
+    const effect = React.useLayoutEffect || React.useEffect;
+    if (typeof effect === 'function') {
+      effect(() => subscribeWindowEvent('fb-diet:settings-changed', () => setTick(value => value + 1)), []);
+    }
+  }
+
   /** Replaces a matched feed unit. */
   function FoldUnit(props) {
     const rendered = props.lastCmp;
@@ -271,12 +278,7 @@ window.FBDietFoldComponents = (() => {
     const pendingStoreRef = (React && typeof React.useRef === 'function') ? React.useRef(false) : { current: false };
     const unitIdRef = (React && typeof React.useRef === 'function') ? React.useRef(null) : { current: null };
 
-    if (typeof React.useEffect === 'function') {
-      React.useEffect(() => {
-        const refresh = () => setTick((value) => value + 1);
-        return subscribeWindowEvent('fb-diet:settings-changed', refresh);
-      }, []);
-    }
+    useSettingsRefresh(React, setTick);
 
     if (typeof React.useEffect === 'function') {
       React.useEffect(() => {
@@ -533,24 +535,31 @@ window.FBDietFoldComponents = (() => {
     }
   }
 
-  function SideAdHidden(props) {
-    const rendered = props.lastCmp;
-    const React = window.FBDietComet ? window.FBDietComet.getReact() : null;
-    if (!React || !rendered) return rendered;
-
+  function useRightRailHydration(React, moduleName) {
     const [isHydrated, setIsHydrated] = typeof React.useState === 'function' ? React.useState(false) : [true, function noop() {}];
     const useSafeLayoutEffect = React.useLayoutEffect || React.useEffect;
     if (typeof useSafeLayoutEffect === 'function') {
       useSafeLayoutEffect(() => {
         setIsHydrated(true);
         hydrationStats.count += 1;
-        hydrationStats.byModule['SideAdHidden'] = (hydrationStats.byModule['SideAdHidden'] || 0) + 1;
+        hydrationStats.byModule[moduleName] = (hydrationStats.byModule[moduleName] || 0) + 1;
         if (window.FBDietFold && typeof window.FBDietFold.narrowRightRailStyle === 'function') {
           window.FBDietFold.narrowRightRailStyle();
         }
       }, []);
     }
+    return isHydrated;
+  }
 
+  function SideAdHidden(props) {
+    const rendered = props.lastCmp;
+    const React = window.FBDietComet ? window.FBDietComet.getReact() : null;
+    if (!React || !rendered) return rendered;
+
+    const [, setTick] = typeof React.useState === 'function' ? React.useState(0) : [0, function noop() {}];
+    useSettingsRefresh(React, setTick);
+
+    const isHydrated = useRightRailHydration(React, 'SideAdHidden');
     if (!isHydrated) return rendered;
 
     const bridge = window.FBDietBridge;
@@ -569,19 +578,7 @@ window.FBDietFoldComponents = (() => {
     const React = window.FBDietComet ? window.FBDietComet.getReact() : null;
     if (!React || !rendered) return rendered;
 
-    const [isHydrated, setIsHydrated] = typeof React.useState === 'function' ? React.useState(false) : [true, function noop() {}];
-    const useSafeLayoutEffect = React.useLayoutEffect || React.useEffect;
-    if (typeof useSafeLayoutEffect === 'function') {
-      useSafeLayoutEffect(() => {
-        setIsHydrated(true);
-        hydrationStats.count += 1;
-        hydrationStats.byModule['RightRailUnitWrapper'] = (hydrationStats.byModule['RightRailUnitWrapper'] || 0) + 1;
-        if (window.FBDietFold && typeof window.FBDietFold.narrowRightRailStyle === 'function') {
-          window.FBDietFold.narrowRightRailStyle();
-        }
-      }, []);
-    }
-
+    const isHydrated = useRightRailHydration(React, 'RightRailUnitWrapper');
     if (!isHydrated) return rendered;
 
     return createEl('div', { className: 'CometHomeRightRailUnit' }, [rendered]);

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "__MSG_extensionName__",
-  "version": "3.0.7",
+  "version": "3.0.8",
   "description": "__MSG_extensionDescription__",
   "minimum_chrome_version": "111",
   "browser_specific_settings": {
@@ -52,6 +52,7 @@
       ],
       "js": [
         "src/shared/defaults.js",
+        "src/inject/comet-diagnostics.js",
         "src/inject/comet.js",
         "src/inject/relay.js",
         "src/inject/relay-metadata.js",
